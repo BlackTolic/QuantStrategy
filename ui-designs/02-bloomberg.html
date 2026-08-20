@@ -1,0 +1,168 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Terminal Pro - 量化终端 | Bloomberg风格</title>
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Noto+Sans+SC:wght@300;400;700&display=swap");
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{--bg:#0c0c0c;--panel:#141414;--border:#2a2a2a;--amber:#ffb000;--green:#00c853;--red:#ff3d3d;--cyan:#00bcd4;--white:#e0e0e0;--dim:#666;--font-mono:"JetBrains Mono",monospace}
+  body{font-family:"Noto Sans SC",sans-serif;background:var(--bg);color:var(--white);min-height:100vh}
+  /* 顶部状态栏 */
+  .status-bar{background:#000;border-bottom:1px solid #333;padding:4px 12px;display:flex;justify-content:space-between;align-items:center;font-family:var(--font-mono);font-size:11px;color:var(--dim)}
+  .status-bar .active{color:var(--amber)}
+  .status-left,.status-right{display:flex;gap:20px}
+  /* 导航 */
+  .navbar{background:var(--panel);border-bottom:1px solid var(--border);padding:0;display:flex;align-items:stretch;height:42px}
+  .nav-item{font-family:var(--font-mono);font-size:11px;padding:0 18px;color:var(--dim);border-right:1px solid var(--border);display:flex;align-items:center;cursor:pointer;transition:all .2s;text-transform:uppercase;letter-spacing:.5px}
+  .nav-item:hover,.nav-item.active{color:var(--amber);background:#1a1a1a}
+  .nav-item.active{border-bottom:2px solid var(--amber)}
+  .nav-spacer{flex:1}
+  .nav-search{display:flex;align-items:center;padding:0 12px;gap:8px}
+  .nav-search input{background:#0a0a0a;border:1px solid #333;color:var(--white);padding:4px 10px;font-family:var(--font-mono);font-size:11px;width:180px;outline:none}
+  .nav-search input:focus{border-color:var(--amber)}
+  /* 主布局 */
+  .main-grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr 1fr;gap:2px;background:#1a1a1a;padding:2px;min-height:calc(100vh - 42px - 26px)}
+  /* Hero Panel */
+  .panel-hero{grid-column:1/-1;background:var(--panel);padding:30px 40px;display:flex;align-items:center;gap:40px;position:relative;overflow:hidden}
+  .panel-hero::after{content:"";position:absolute;right:0;top:0;width:300px;height:100%;background:linear-gradient(270deg,rgba(255,176,0,.03),transparent);pointer-events:none}
+  .hero-text{flex:1}
+  .hero-text .tag{font-family:var(--font-mono);font-size:10px;color:var(--amber);text-transform:uppercase;letter-spacing:2px;margin-bottom:12px}
+  .hero-text h1{font-family:var(--font-mono);font-size:48px;font-weight:700;color:var(--amber);line-height:1.2;margin-bottom:8px}
+  .hero-text h1 span{color:var(--white)}
+  .hero-text .desc{color:var(--dim);font-size:14px;max-width:500px;line-height:1.8}
+  .hero-metrics{display:flex;gap:30px;margin-top:20px}
+  .metric{text-align:center}
+  .metric-val{font-family:var(--font-mono);font-size:28px;font-weight:700;color:var(--amber)}
+  .metric-val.green{color:var(--green)}.metric-val.red{color:var(--red)}
+  .metric-lbl{font-size:10px;color:var(--dim);text-transform:uppercase;margin-top:4px}
+  .hero-chart{width:350px;height:200px;position:relative}
+  .mini-chart{width:100%;height:100%}
+  /* 面板通用 */
+  .panel{border:1px solid var(--border)}
+  .panel-header{background:#0a0a0a;padding:6px 12px;display:flex;justify-content:space-between;align-items:center;font-family:var(--font-mono);font-size:10px;color:var(--dim);text-transform:uppercase;border-bottom:1px solid var(--border)}
+  .panel-header .title{color:var(--amber)}
+  .panel-body{padding:12px;font-family:var(--font-mono);font-size:11px;overflow:auto}
+  /* 表格数据 */
+  .data-table{width:100%;border-collapse:collapse}
+  .data-table th{text-align:left;color:var(--dim);font-weight:400;padding:4px 8px;font-size:10px;border-bottom:1px solid #1a1a1a}
+  .data-table td{padding:4px 8px;border-bottom:1px solid #111}
+  .data-table .up{color:var(--green)}.data-table .down{color:var(--red)}.data-table .hl{color:var(--amber)}
+  /* 新闻区 */
+  .news-item{padding:8px 0;border-bottom:1px solid #1a1a1a;display:flex;gap:8px;font-size:11px;cursor:pointer;transition:all .2s}
+  .news-item:hover{background:rgba(255,176,0,.03)}
+  .news-time{color:var(--dim);min-width:45px}
+  .news-source{color:var(--cyan);min-width:55px;font-size:10px}
+  .news-text{color:#ccc}
+  .news-text .tag-news{color:var(--amber);font-size:9px;border:1px solid var(--amber);padding:0 4px;margin-right:4px}
+  /* 命令提示 */
+  .cmd-prompt{font-family:var(--font-mono);font-size:11px;color:var(--green);padding:8px 0}
+  .cmd-prompt .prompt{color:var(--amber)}.cmd-prompt .cursor{animation:blink 1s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+  /* 响应式 */
+  @media(max-width:768px){.main-grid{grid-template-columns:1fr}.hero-chart{display:none}}
+</style>
+</head>
+<body>
+<div class="status-bar">
+  <div class="status-left"><span class="active">● TERMINAL_PRO</span><span>CN 09:45:32</span><span>SHCOMP 3,245.67</span><span class="up">+0.87%</span></div>
+  <div class="status-right"><span>CPU 12%</span><span>NET 2.3ms</span><span>UPTIME 127d</span></div>
+</div>
+<nav class="navbar">
+  <div class="nav-item active">MON</div><div class="nav-item">SCREEN</div><div class="nav-item">BACKTEST</div><div class="nav-item">PORTFOLIO</div><div class="nav-item">RISK</div><div class="nav-item">AI</div>
+  <div class="nav-spacer"></div>
+  <div class="nav-search"><span style="color:var(--amber);font-family:var(--font-mono)">⟩</span><input placeholder="输入代码/函数..." value="SCREEN PE<30 PB<3 VOL>1M"></div>
+</nav>
+<div class="main-grid">
+  <!-- Hero -->
+  <div class="panel-hero">
+    <div class="hero-text">
+      <div class="tag">■ QUANTITATIVE TERMINAL v3.7</div>
+      <h1>SCREEN<span>.RUN</span></h1>
+      <p class="desc">全市场多因子筛选引擎 · 覆盖沪深两市5,000+标的 · 支持自定义因子组合与实时信号推送</p>
+      <div class="hero-metrics">
+        <div class="metric"><div class="metric-val green">87</div><div class="metric-lbl">今日信号</div></div>
+        <div class="metric"><div class="metric-val">+3.42%</div><div class="metric-lbl">组合收益</div></div>
+        <div class="metric"><div class="metric-val red">-0.87%</div><div class="metric-lbl">基准偏离</div></div>
+        <div class="metric"><div class="metric-val" style="color:var(--cyan)">0.92</div><div class="metric-lbl">夏普比率</div></div>
+        <div class="metric"><div class="metric-val green">67.3%</div><div class="metric-lbl">胜率 YTD</div></div>
+      </div>
+    </div>
+    <div class="hero-chart">
+      <svg class="mini-chart" viewBox="0 0 350 200">
+        <defs><linearGradient id="amb" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffb000" stop-opacity=".15"/><stop offset="100%" stop-color="#ffb000" stop-opacity="0"/></linearGradient></defs>
+        <rect width="350" height="200" fill="transparent"/>
+        <line x1="0" y1="40" x2="350" y2="40" stroke="#1a1a1a"/><line x1="0" y1="80" x2="350" y2="80" stroke="#1a1a1a"/><line x1="0" y1="120" x2="350" y2="120" stroke="#1a1a1a"/><line x1="0" y1="160" x2="350" y2="160" stroke="#1a1a1a"/>
+        <path d="M0,140 L20,135 L40,130 L60,120 L80,125 L100,110 L120,115 L140,100 L160,90 L180,95 L200,80 L220,70 L240,75 L260,60 L280,50 L300,55 L320,40 L340,35 L350,45 L350,200 L0,200 Z" fill="url(#amb)"/>
+        <path d="M0,140 L20,135 L40,130 L60,120 L80,125 L100,110 L120,115 L140,100 L160,90 L180,95 L200,80 L220,70 L240,75 L260,60 L280,50 L300,55 L320,40 L340,35 L350,45" fill="none" stroke="#ffb000" stroke-width="2"/>
+        <circle cx="340" cy="35" r="6" fill="#ffb000"><animate attributeName="opacity" values="1;0.3;1" dur="2s" repeatCount="indefinite"/></circle>
+      </svg>
+    </div>
+  </div>
+  <!-- 选股结果 -->
+  <div class="panel" style="background:var(--panel)">
+    <div class="panel-header"><span class="title">SCREENING RESULTS (87 matches)</span><span>LAST: 09:45:30.234</span></div>
+    <div class="panel-body">
+      <table class="data-table">
+        <thead><tr><th>CODE</th><th>NAME</th><th>LAST</th><th>CHG%</th><th>VOL(M)</th><th>PE</th><th>PB</th><th>SCORE</th></tr></thead>
+        <tbody>
+          <tr><td class="hl">600519</td><td>贵州茅台</td><td>1,850.00</td><td class="up">+2.34</td><td>8.2</td><td>28.5</td><td>9.2</td><td class="hl">92.4</td></tr>
+          <tr><td class="hl">300750</td><td>宁德时代</td><td>238.50</td><td class="up">+5.67</td><td>45.1</td><td>22.1</td><td>4.8</td><td class="hl">88.7</td></tr>
+          <tr><td>002594</td><td>比亚迪</td><td>312.80</td><td class="down">-1.23</td><td>12.3</td><td>35.2</td><td>5.1</td><td>78.3</td></tr>
+          <tr><td>688981</td><td>中芯国际</td><td>68.20</td><td class="up">+3.45</td><td>32.7</td><td>45.8</td><td>2.9</td><td>75.1</td></tr>
+          <tr><td>601012</td><td>隆基绿能</td><td>22.30</td><td class="up">+1.56</td><td>56.2</td><td>12.3</td><td>1.8</td><td>82.6</td></tr>
+          <tr><td>002415</td><td>海康威视</td><td>38.90</td><td class="up">+0.78</td><td>18.4</td><td>25.1</td><td>4.2</td><td>71.4</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <!-- 新闻与快讯 -->
+  <div class="panel" style="background:var(--panel)">
+    <div class="panel-header"><span class="title">LIVE FEED ▸ NLP SENTIMENT</span><span>FILTER: QUANT</span></div>
+    <div class="panel-body">
+      <div class="news-item"><span class="news-time">09:45</span><span class="news-source">[Reuters]</span><span class="news-text"><span class="tag-news">BULLISH</span>央行释放流动性信号，降准预期升温</span></div>
+      <div class="news-item"><span class="news-time">09:42</span><span class="news-source">[Bloomberg]</span><span class="news-text"><span class="tag-news">NEUTRAL</span>北向资金连续3日净流入，科技板块获青睐</span></div>
+      <div class="news-item"><span class="news-time">09:38</span><span class="news-source">[Caixin]</span><span class="news-text"><span class="tag-news">BULLISH</span>7月PMI超预期，制造业景气度回升</span></div>
+      <div class="news-item"><span class="news-time">09:35</span><span class="news-source">[SINA]</span><span class="news-text">量化私募规模突破1.5万亿，监管趋严</span></div>
+      <div class="news-item"><span class="news-time">09:30</span><span class="news-source">[EASTMONEY]</span><span class="news-text"><span class="tag-news">BEARISH</span>某白马股业绩不及预期，盘中闪崩</span></div>
+    </div>
+  </div>
+  <!-- 回测面板 -->
+  <div class="panel" style="background:var(--panel)">
+    <div class="panel-header"><span class="title">BACKTEST OVERVIEW</span><span>STRATEGY: Alpha_Momentum_v2</span></div>
+    <div class="panel-body">
+      <div style="display:flex;gap:30px;flex-wrap:wrap">
+        <div><div style="color:var(--dim);font-size:10px">CUMULATIVE RETURN</div><div style="color:var(--green);font-size:20px">+156.8%</div></div>
+        <div><div style="color:var(--dim);font-size:10px">ANNUAL RETURN</div><div style="color:var(--amber);font-size:20px">+28.3%</div></div>
+        <div><div style="color:var(--dim);font-size:10px">MAX DRAWDOWN</div><div style="color:var(--red);font-size:20px">-12.7%</div></div>
+        <div><div style="color:var(--dim);font-size:10px">WIN RATE</div><div style="color:var(--cyan);font-size:20px">62.3%</div></div>
+      </div>
+      <div style="margin-top:15px">
+        <svg viewBox="0 0 600 80" style="width:100%;height:60px">
+          <path d="M0,60 L50,55 L100,50 L150,45 L200,42 L250,38 L300,35 L350,30 L400,28 L450,25 L500,20 L550,18 L600,15" fill="none" stroke="#00c853" stroke-width="1.5"/>
+          <path d="M0,40 L50,38 L100,45 L150,42 L200,48 L250,42 L300,52 L350,38 L400,42 L450,32 L500,38 L550,35 L600,28" fill="none" stroke="#ffb000" stroke-width="1.5" stroke-dasharray="4,2"/>
+          <text x="0" y="12" fill="#00c853" font-size="8" font-family="JetBrains Mono">Strategy</text>
+          <text x="0" y="24" fill="#ffb000" font-size="8" font-family="JetBrains Mono">Benchmark</text>
+        </svg>
+      </div>
+      <div class="cmd-prompt"><span class="prompt">quant⟩</span> backtest --strategy Alpha_Momentum_v2 --start 2024-01-01 --benchmark SH000300<span class="cursor">▌</span></div>
+    </div>
+  </div>
+  <!-- 因子分析 -->
+  <div class="panel" style="background:var(--panel)">
+    <div class="panel-header"><span class="title">FACTOR EXPOSURE</span><span>PORTFOLIO: MAIN</span></div>
+    <div class="panel-body">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div><span style="color:var(--dim)">Momentum  </span><span style="color:var(--green)">████████████</span><span style="color:var(--dim)"> 0.87</span></div>
+        <div><span style="color:var(--dim)">Value    </span><span style="color:var(--amber)">████████    </span><span style="color:var(--dim)"> 0.54</span></div>
+        <div><span style="color:var(--dim)">Quality  </span><span style="color:var(--cyan)">██████████  </span><span style="color:var(--dim)"> 0.72</span></div>
+        <div><span style="color:var(--dim)">Size     </span><span style="color:var(--amber)">█████       </span><span style="color:var(--dim)"> 0.38</span></div>
+        <div><span style="color:var(--dim)">Volatility</span><span style="color:var(--red)">██████      </span><span style="color:var(--dim)"> 0.45</span></div>
+        <div><span style="color:var(--dim)">Sentiment</span><span style="color:var(--green)">███████████ </span><span style="color:var(--dim)"> 0.79</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

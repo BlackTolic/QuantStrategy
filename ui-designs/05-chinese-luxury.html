@@ -1,0 +1,171 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>乾坤量化 - 量化投资平台 | 中国风奢华</title>
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap");
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{--bg:#0d0a08;--surface:#1a1410;--gold:#d4a853;--gold-light:#f0d78c;--gold-dark:#8b6914;--red:#c23a2b;--red-light:#e85545;--jade:#5b8c5a;--jade-light:#7ab87a;--ink:#e8e0d5;--ink-dim:#8a8070;--border:rgba(212,168,83,.15)}
+  body{font-family:"Noto Sans SC",sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;overflow-x:hidden}
+  /* 背景纹理 */
+  .bg-texture{position:fixed;inset:0;z-index:-1;opacity:.03;background-image:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 5 L55 30 L30 55 L5 30 Z' fill='none' stroke='%23d4a853' stroke-width='.5'/%3E%3C/svg%3E");background-size:60px 60px}
+  .bg-glow{position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 0%,rgba(212,168,83,.06),transparent 60%),radial-gradient(ellipse at 80% 100%,rgba(194,58,43,.04),transparent 50%)}
+  /* 顶部装饰线 */
+  .top-ornament{height:3px;background:linear-gradient(90deg,transparent,var(--gold),var(--gold-light),var(--gold),transparent);position:fixed;top:0;width:100%;z-index:200}
+  /* 导航 */
+  .nav{position:fixed;top:3px;width:100%;z-index:100;background:linear-gradient(180deg,rgba(13,10,8,.98),rgba(13,10,8,.85));backdrop-filter:blur(10px);border-bottom:1px solid var(--border);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:60px}
+  .nav-logo{display:flex;align-items:center;gap:10px;font-family:"Noto Serif SC",serif;font-size:1.3rem;font-weight:900;color:var(--gold);letter-spacing:2px}
+  .nav-logo .seal{width:28px;height:28px;border:2px solid var(--gold);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:900;color:var(--red)}
+  .nav-links{display:flex;gap:2rem;list-style:none}
+  .nav-links a{color:var(--ink-dim);text-decoration:none;font-size:.85rem;transition:all .3s;position:relative;font-family:"Noto Serif SC",serif}
+  .nav-links a:hover,.nav-links a.active{color:var(--gold)}
+  .nav-links a.active::after{content:"";position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);width:4px;height:4px;background:var(--gold);border-radius:50%}
+  .nav-btn{padding:.5rem 1.5rem;font-family:"Noto Serif SC",serif;font-size:.8rem;font-weight:700;cursor:pointer;transition:all .3s;border-radius:2px}
+  .btn-outline{border:1px solid var(--gold);color:var(--gold);background:transparent}
+  .btn-outline:hover{background:rgba(212,168,83,.1)}
+  .btn-gold{background:linear-gradient(135deg,var(--gold-dark),var(--gold),var(--gold-light));color:#0d0a08;border:none;box-shadow:0 2px 15px rgba(212,168,83,.2)}
+  .btn-gold:hover{box-shadow:0 4px 25px rgba(212,168,83,.4);transform:translateY(-1px)}
+  /* Hero */
+  .hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8rem 2rem 4rem;position:relative}
+  .hero-ornament{font-family:"Noto Serif SC",serif;color:var(--gold);font-size:.75rem;letter-spacing:6px;margin-bottom:2rem;opacity:.7}
+  .hero h1{font-family:"Noto Serif SC",serif;font-size:clamp(3rem,8vw,6rem);font-weight:900;line-height:1.15;margin-bottom:.5rem;letter-spacing:4px}
+  .hero h1 .char1{color:var(--gold);text-shadow:0 0 30px rgba(212,168,83,.3)}
+  .hero h1 .char2{color:var(--ink)}
+  .hero-divider{width:80px;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:2rem auto}
+  .hero p{color:var(--ink-dim);font-size:1rem;max-width:600px;line-height:2;margin-bottom:2.5rem;font-family:"Noto Serif SC",serif}
+  .hero-btns{display:flex;gap:1.5rem;justify-content:center}
+  /* 四象卡片 */
+  .symbols{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;max-width:900px;width:100%;margin-top:4rem}
+  .sym-card{background:var(--surface);border:1px solid var(--border);padding:1.8rem 1rem;text-align:center;transition:all .4s;position:relative}
+  .sym-card:hover{border-color:var(--gold);background:#1f1810}
+  .sym-card .sym-icon{font-size:2.2rem;margin-bottom:.8rem}
+  .sym-card .sym-val{font-family:"Noto Serif SC",serif;font-size:1.6rem;font-weight:900;color:var(--gold)}
+  .sym-card .sym-val.red{color:var(--red-light)}
+  .sym-card .sym-lbl{font-size:.7rem;color:var(--ink-dim);margin-top:.3rem;letter-spacing:2px}
+  .sym-card:nth-child(1){border-left:2px solid var(--gold)}
+  .sym-card:nth-child(4){border-right:2px solid var(--gold)}
+  @media(max-width:768px){.symbols{grid-template-columns:repeat(2,1fr)}}
+  /* 功能区 */
+  .section{max-width:1100px;margin:0 auto;padding:5rem 2rem}
+  .section-title{text-align:center;margin-bottom:3rem}
+  .section-title h2{font-family:"Noto Serif SC",serif;font-size:2rem;font-weight:900;color:var(--gold);letter-spacing:3px;margin-bottom:.5rem}
+  .section-title .en{font-size:.65rem;color:var(--ink-dim);letter-spacing:6px;text-transform:uppercase}
+  .section-divider{width:40px;height:1px;background:var(--gold);margin:1rem auto;opacity:.5}
+  .features{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.5rem}
+  .f-card{background:var(--surface);border:1px solid var(--border);padding:2.2rem;transition:all .4s;position:relative;overflow:hidden}
+  .f-card::before{content:"";position:absolute;top:0;right:0;width:60px;height:60px;background:linear-gradient(135deg,transparent 50%,rgba(212,168,83,.03));pointer-events:none}
+  .f-card:hover{border-color:var(--gold);transform:translateY(-3px);box-shadow:0 15px 40px rgba(0,0,0,.3)}
+  .f-card .f-num{font-family:"Noto Serif SC",serif;font-size:3rem;font-weight:900;color:rgba(212,168,83,.08);position:absolute;top:10px;right:20px;line-height:1}
+  .f-card .f-icon{margin-bottom:1rem;font-size:1.5rem;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:2px;color:var(--gold)}
+  .f-card h3{font-family:"Noto Serif SC",serif;font-size:1.1rem;color:var(--gold);margin-bottom:.8rem;letter-spacing:1px}
+  .f-card p{color:var(--ink-dim);font-size:.85rem;line-height:1.8}
+  /* 行情看板 */
+  .dashboard{max-width:1100px;margin:0 auto;padding:0 2rem 5rem}
+  .dash-grid{display:grid;grid-template-columns:2fr 1fr;gap:1.5rem}
+  .dash-panel{background:var(--surface);border:1px solid var(--border);padding:1.8rem}
+  .dash-panel .dash-title{font-family:"Noto Serif SC",serif;font-size:.9rem;color:var(--gold);margin-bottom:1.2rem;letter-spacing:2px;display:flex;align-items:center;gap:8px}
+  .dash-panel .dash-title .live-dot{width:6px;height:6px;border-radius:50%;background:var(--red);box-shadow:0 0 6px var(--red);animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  .chart-area{height:240px;position:relative}
+  .chart-area svg{width:100%;height:100%}
+  .table-gold{width:100%;border-collapse:collapse;font-size:.8rem}
+  .table-gold th{color:var(--ink-dim);font-weight:400;text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--border);font-size:.7rem;letter-spacing:1px}
+  .table-gold td{padding:.6rem;border-bottom:1px solid rgba(212,168,83,.06)}
+  .table-gold .up{color:var(--red-light)}.table-gold .down{color:var(--jade-light)}
+  .table-gold .code{color:var(--gold);font-size:.75rem}
+  .table-gold tr:hover{background:rgba(212,168,83,.03)}
+  /* Footer */
+  footer{text-align:center;padding:4rem 2rem;border-top:1px solid var(--border);color:var(--ink-dim);font-size:.75rem;font-family:"Noto Serif SC",serif}
+  footer .footer-ornament{font-size:1.5rem;color:var(--gold);margin-bottom:1rem;opacity:.3}
+  @media(max-width:768px){.nav-links{display:none}.dash-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="bg-texture"></div><div class="bg-glow"></div><div class="top-ornament"></div>
+
+<nav class="nav">
+  <div class="nav-logo"><div class="seal">乾</div>乾坤量化</div>
+  <ul class="nav-links">
+    <li><a href="#" class="active">太极</a></li><li><a href="#">选股</a></li><li><a href="#">回测</a></li><li><a href="#">组合</a></li><li><a href="#">兵法</a></li>
+  </ul>
+  <div style="display:flex;gap:1rem">
+    <button class="nav-btn btn-outline">登 录</button>
+    <button class="nav-btn btn-gold">开 启 乾 坤</button>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-ornament">— · 乾 坤 定 量 · —</div>
+  <h1><span class="char1">乾坤</span><span class="char2">量化</span></h1>
+  <div class="hero-divider"></div>
+  <p>观天之道，执天之行。以数据为经纬，以算法为尺度，<br>于混沌市场中洞见秩序，于万千标的中把握先机。</p>
+  <div class="hero-btns">
+    <button class="nav-btn btn-gold" style="padding:.6rem 2rem;font-size:.85rem">探索乾坤 →</button>
+    <button class="nav-btn btn-outline" style="padding:.6rem 2rem;font-size:.85rem">观看演法 ▸</button>
+  </div>
+  <div class="symbols">
+    <div class="sym-card"><div class="sym-icon">☰</div><div class="sym-val">5,287</div><div class="sym-lbl">乾 · 覆盖标的</div></div>
+    <div class="sym-card"><div class="sym-icon">☷</div><div class="sym-val">+28.3%</div><div class="sym-lbl">坤 · 年化收益</div></div>
+    <div class="sym-card"><div class="sym-icon">☲</div><div class="sym-val red">12ms</div><div class="sym-lbl">离 · 信号延迟</div></div>
+    <div class="sym-card"><div class="sym-icon">☵</div><div class="sym-val red">-12.7%</div><div class="sym-lbl">坎 · 最大回撤</div></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-title">
+    <div class="en">CORE ENGINE</div>
+    <h2>四 象 引 擎</h2>
+    <div class="section-divider"></div>
+  </div>
+  <div class="features">
+    <div class="f-card"><span class="f-num">壹</span><div class="f-icon">☰</div><h3>天机 · AI 因子挖掘</h3><p>深度学习模型如天机推演，从两百余维度中自动识别有效因子，动态调整权重配比，持续适应市场万象变化。</p></div>
+    <div class="f-card"><span class="f-num">贰</span><div class="f-icon">⚡</div><h3>神速 · 极速回测</h3><p>十年全市场数据回测须臾之间，逐笔还原滑点与冲击成本，如电光石火般精准无遗。</p></div>
+    <div class="f-card"><span class="f-num">叁</span><div class="f-icon">🛡️</div><h3>金汤 · 多维风控</h3><p>VaR实时计算，压力测试覆盖极端场景，如城池金汤，毫秒级止损守护资金安全。</p></div>
+    <div class="f-card"><span class="f-num">肆</span><div class="f-icon">🔮</div><h3>天听 · 舆情感知</h3><p>NLP洞察新闻社媒舆论风向，解析市场情绪，将人心浮动化为量化因子，融入决策。</p></div>
+  </div>
+</section>
+
+<section class="dashboard">
+  <div class="dash-grid">
+    <div class="dash-panel">
+      <div class="dash-title"><span class="live-dot"></span> 策略走势 · 青龙饮水</div>
+      <div class="chart-area">
+        <svg viewBox="0 0 600 240">
+          <defs><linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d4a853" stop-opacity=".12"/><stop offset="100%" stop-color="#d4a853" stop-opacity="0"/></linearGradient></defs>
+          <rect width="600" height="240" fill="transparent"/>
+          <line x1="0" y1="48" x2="600" y2="48" stroke="rgba(212,168,83,.06)"/>
+          <line x1="0" y1="96" x2="600" y2="96" stroke="rgba(212,168,83,.06)"/>
+          <line x1="0" y1="144" x2="600" y2="144" stroke="rgba(212,168,83,.06)"/>
+          <line x1="0" y1="192" x2="600" y2="192" stroke="rgba(212,168,83,.06)"/>
+          <path d="M0,160 L40,155 L80,148 L120,140 L160,145 L200,130 L240,135 L280,118 L320,108 L360,112 L400,98 L440,85 L480,88 L520,72 L560,58 L600,50 L600,240 L0,240 Z" fill="url(#goldGrad)"/>
+          <path d="M0,160 L40,155 L80,148 L120,140 L160,145 L200,130 L240,135 L280,118 L320,108 L360,112 L400,98 L440,85 L480,88 L520,72 L560,58 L600,50" fill="none" stroke="#d4a853" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M0,155 L40,153 L80,150 L120,148 L160,145 L200,143 L240,141 L280,138 L320,136 L360,134 L400,132 L440,130 L480,128 L520,126 L560,124 L600,122" fill="none" stroke="rgba(138,112,80,.3)" stroke-width="1.5" stroke-dasharray="8,4"/>
+          <circle cx="600" cy="50" r="6" fill="#d4a853"><animate attributeName="opacity" values="1;.3;1" dur="2.5s" repeatCount="indefinite"/></circle>
+        </svg>
+      </div>
+    </div>
+    <div class="dash-panel">
+      <div class="dash-title">今日龙虎榜</div>
+      <table class="table-gold">
+        <thead><tr><th>代码</th><th>名称</th><th>现价</th><th>涨跌</th></tr></thead>
+        <tbody>
+          <tr><td class="code">600519</td><td>贵州茅台</td><td>1,850.00</td><td class="up">+2.34%</td></tr>
+          <tr><td class="code">300750</td><td>宁德时代</td><td>238.50</td><td class="up">+5.67%</td></tr>
+          <tr><td class="code">688981</td><td>中芯国际</td><td>68.20</td><td class="up">+3.45%</td></tr>
+          <tr><td class="code">002594</td><td>比亚迪</td><td>312.80</td><td class="down">-1.23%</td></tr>
+          <tr><td class="code">601012</td><td>隆基绿能</td><td>22.30</td><td class="up">+1.56%</td></tr>
+          <tr><td class="code">002415</td><td>海康威视</td><td>38.90</td><td class="up">+0.78%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-ornament">◆</div>
+  <p>乾坤量化 © 2026 · 市场有风险，投资需谨慎 · 历史业绩不预示未来表现</p>
+</footer>
+</body>
+</html>

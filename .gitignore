@@ -1,0 +1,100 @@
+# ============ Python ============
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+pip-wheel-metadata/
+*.whl
+
+# ============ 虚拟环境 ============
+.venv/
+venv/
+env/
+ENV/
+.python-version
+
+# ============ 测试 / 覆盖率 ============
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.cache
+coverage.xml
+*.cover
+.hypothesis/
+
+# ============ IDE / 编辑器 ============
+.idea/
+.vscode/
+*.swp
+*.swo
+*.swn
+.DS_Store
+Thumbs.db
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sublime-project
+*.sublime-workspace
+*.iml
+
+# ============ 数据 / 缓存文件 ============
+data/a_share_spot.csv
+data/sina_watchlist*.csv
+data/*.cache
+*.db
+*.sqlite
+*.sqlite3
+
+# ============ 日志 ============
+*.log
+logs/
+
+# ============ 临时文件 ============
+*.tmp
+*.bak
+*~
+.nyc_output
+
+# ============ 导出结果 ============
+results/*.csv
+results/*.xlsx
+*.csv.bak
+
+# ============ 密钥 / 环境变量 ============
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+secrets/
+
+# ============ Web 运行时临时文件 ===========
+static/uploads/
+templates_c/
+.instance/
+
+# ============ Type checker / linter ==========
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.pytype/
+.ruff_cache/
+.benchmarks/
+
+# ============ UI 设计预览 ============
+ui-designs/*.html
+
+# ============ 文档构建产物 ==========
+docs/_build/
+site/
+.sphinx-build/

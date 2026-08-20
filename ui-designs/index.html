@@ -1,0 +1,167 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>量化投资 UI 设计方案总览</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI",sans-serif;background:#111;color:#eee;min-height:100vh}
+  .container{max-width:1300px;margin:0 auto;padding:2rem}
+  h1{text-align:center;font-size:2.5rem;font-weight:800;margin-bottom:.5rem;background:linear-gradient(135deg,#00f0ff,#a78bfa,#d4a853);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .subtitle{text-align:center;color:#888;margin-bottom:3rem;font-size:.9rem}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:1.5rem}
+  .design-card{background:#1a1a1a;border:1px solid #2a2a2a;border-radius:16px;overflow:hidden;transition:all .3s;cursor:pointer;text-decoration:none;color:inherit;display:block}
+  .design-card:hover{border-color:#555;transform:translateY(-4px);box-shadow:0 20px 50px rgba(0,0,0,.4)}
+  .card-preview{height:220px;overflow:hidden;position:relative}
+  .card-preview iframe{width:1200px;height:800px;border:none;transform:scale(.3);transform-origin:0 0;pointer-events:none}
+  .card-info{padding:1.2rem 1.5rem}
+  .card-num{font-size:.7rem;color:#666;text-transform:uppercase;letter-spacing:2px;margin-bottom:.3rem}
+  .card-info h3{font-size:1.2rem;font-weight:700;margin-bottom:.4rem}
+  .card-info p{color:#888;font-size:.8rem;line-height:1.5}
+  .color-dots{display:flex;gap:6px;margin-top:.6rem}
+  .dot{width:12px;height:12px;border-radius:50%}
+  .note{text-align:center;color:#555;margin-top:3rem;font-size:.75rem}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>量化投资 UI 设计方案</h1>
+  <p class="subtitle">5 种不同风格的首屏设计 · 点击预览完整页面 · 选择你喜欢的风格</p>
+  <div class="grid">
+    <a class="design-card" href="01-cyberpunk.html" target="_blank">
+      <div class="card-preview" style="background:linear-gradient(135deg,#0a0a0f,#0d0d1a)">
+        <div style="padding:30px;text-align:center;padding-top:60px">
+          <div style="font-size:2.5rem;font-weight:900;font-family:Orbitron;background:linear-gradient(135deg,#00f0ff,#b347ea);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:10px">QUANTFORGE</div>
+          <div style="color:#00f0ff;font-size:.7rem;letter-spacing:3px">⚡ ALGORITHMIC TRADING</div>
+          <div style="display:flex;gap:30px;justify-content:center;margin-top:30px">
+            <div><div style="font-size:1.5rem;color:#00f0ff;font-weight:700">5,287</div><div style="color:#555;font-size:.65rem">覆盖标的</div></div>
+            <div><div style="font-size:1.5rem;color:#39ff14;font-weight:700">99.7%</div><div style="color:#555;font-size:.65rem">可用率</div></div>
+            <div><div style="font-size:1.5rem;color:#ff2d95;font-weight:700">12ms</div><div style="color:#555;font-size:.65rem">延迟</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card-info">
+        <div class="card-num">DESIGN 01</div>
+        <h3>赛博朋克 · 暗黑科技</h3>
+        <p>霓虹灯效 + 粒子背景 + 数据流跑马灯，极具未来感和科技张力</p>
+        <div class="color-dots">
+          <div class="dot" style="background:#00f0ff"></div><div class="dot" style="background:#b347ea"></div><div class="dot" style="background:#ff2d95"></div><div class="dot" style="background:#39ff14"></div><div class="dot" style="background:#0a0a0f"></div>
+        </div>
+      </div>
+    </a>
+
+    <a class="design-card" href="02-bloomberg.html" target="_blank">
+      <div class="card-preview" style="background:#0c0c0c">
+        <div style="padding:20px;font-family:monospace">
+          <div style="color:#666;font-size:10px;margin-bottom:20px">● TERMINAL_PRO · CN 09:45 · SHCOMP 3,245.67 <span style="color:#00c853">+0.87%</span></div>
+          <div style="display:flex;gap:30px;margin-bottom:20px">
+            <div><div style="color:#ffb000;font-size:1.6rem;font-weight:700">87</div><div style="color:#666;font-size:9px">SIGNALS</div></div>
+            <div><div style="color:#00c853;font-size:1.6rem;font-weight:700">+3.42%</div><div style="color:#666;font-size:9px">P&L</div></div>
+            <div><div style="color:#00bcd4;font-size:1.6rem;font-weight:700">0.92</div><div style="color:#666;font-size:9px">SHARPE</div></div>
+          </div>
+          <div style="border:1px solid #2a2a2a;padding:12px;border-radius:4px">
+            <div style="color:#ffb000;font-size:9px;margin-bottom:8px">SCREENING RESULTS</div>
+            <div style="display:flex;justify-content:space-between;color:#888;font-size:9px;margin-bottom:4px"><span>CODE</span><span>NAME</span><span>CHG%</span><span>PE</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:9px"><span style="color:#ffb000">600519</span><span style="color:#ccc">贵州茅台</span><span style="color:#00c853">+2.34</span><span>28.5</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:9px"><span style="color:#ffb000">300750</span><span style="color:#ccc">宁德时代</span><span style="color:#00c853">+5.67</span><span>22.1</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="card-info">
+        <div class="card-num">DESIGN 02</div>
+        <h3>Bloomberg · 专业终端</h3>
+        <p>暗底 + 琥珀色 + 等宽字体，复刻专业金融终端的信息密度与严肃感</p>
+        <div class="color-dots">
+          <div class="dot" style="background:#ffb000"></div><div class="dot" style="background:#00c853"></div><div class="dot" style="background:#ff3d3d"></div><div class="dot" style="background:#00bcd4"></div><div class="dot" style="background:#0c0c0c"></div>
+        </div>
+      </div>
+    </a>
+
+    <a class="design-card" href="03-minimal.html" target="_blank">
+      <div class="card-preview" style="background:#fafafa">
+        <div style="padding:30px;text-align:center;padding-top:50px">
+          <div style="display:inline-block;background:#eff6ff;color:#2563eb;padding:4px 14px;border-radius:20px;font-size:.7rem;font-weight:600;margin-bottom:16px">✦ AI-Powered</div>
+          <div style="font-size:2rem;font-weight:900;color:#1a1a2e;line-height:1.2;margin-bottom:8px">让数据<span style="color:#2563eb">驱动</span></div>
+          <div style="color:#6b7280;font-size:.8rem;max-width:300px;margin:0 auto 20px">简洁高效的量化投资平台</div>
+          <div style="display:flex;gap:30px;justify-content:center">
+            <div><div style="font-size:1.3rem;font-weight:800;color:#2563eb">5,287</div><div style="color:#9ca3af;font-size:.6rem">覆盖标的</div></div>
+            <div><div style="font-size:1.3rem;font-weight:800;color:#059669">+28.3%</div><div style="color:#9ca3af;font-size:.6rem">年化收益</div></div>
+            <div><div style="font-size:1.3rem;font-weight:800;color:#2563eb">12ms</div><div style="color:#9ca3af;font-size:.6rem">信号延迟</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card-info">
+        <div class="card-num">DESIGN 03</div>
+        <h3>极简现代 · Apple 风格</h3>
+        <p>大量留白 + 蓝紫渐变 + 圆角卡片，清爽专业，符合当代SaaS审美</p>
+        <div class="color-dots">
+          <div class="dot" style="background:#2563eb"></div><div class="dot" style="background:#7c3aed"></div><div class="dot" style="background:#fafafa"></div><div class="dot" style="background:#059669"></div><div class="dot" style="background:#1a1a2e"></div>
+        </div>
+      </div>
+    </a>
+
+    <a class="design-card" href="04-glassmorphism.html" target="_blank">
+      <div class="card-preview" style="background:linear-gradient(135deg,#0f0c29,#1a1a3e,#24243e)">
+        <div style="padding:30px;text-align:center;padding-top:40px">
+          <div style="background:rgba(110,231,183,.1);border:1px solid rgba(110,231,183,.2);color:#6ee7b7;display:inline-block;padding:4px 14px;border-radius:20px;font-size:.65rem;letter-spacing:2px;margin-bottom:16px">◆ AI-DRIVEN</div>
+          <div style="font-size:2.2rem;font-weight:800;color:#fff;line-height:1.1;margin-bottom:6px">通透视野</div>
+          <div style="font-size:2.2rem;font-weight:800;background:linear-gradient(135deg,#a78bfa,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:16px">量化未来</div>
+          <div style="display:flex;gap:20px;justify-content:center">
+            <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 16px;text-align:left">
+              <div style="color:#6ee7b7;font-weight:800;font-size:1.1rem">+28.3%</div><div style="color:rgba(255,255,255,.4);font-size:.6rem">年化收益</div>
+            </div>
+            <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 16px;text-align:left">
+              <div style="color:#e2e8f0;font-weight:800;font-size:1.1rem">12ms</div><div style="color:rgba(255,255,255,.4);font-size:.6rem">平均延迟</div>
+            </div>
+            <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 16px;text-align:left">
+              <div style="color:#fca5a5;font-weight:800;font-size:1.1rem">-12.7%</div><div style="color:rgba(255,255,255,.4);font-size:.6rem">最大回撤</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card-info">
+        <div class="card-num">DESIGN 04</div>
+        <h3>玻璃拟态 · 梦幻渐变</h3>
+        <p>毛玻璃质感 + 动态渐变背景 + 柔和光晕，现代感强且视觉层次丰富</p>
+        <div class="color-dots">
+          <div class="dot" style="background:#6ee7b7"></div><div class="dot" style="background:#a78bfa"></div><div class="dot" style="background:#f472b6"></div><div class="dot" style="background:#0f0c29"></div><div class="dot" style="background:#1a1a3e"></div>
+        </div>
+      </div>
+    </a>
+
+    <a class="design-card" href="05-chinese-luxury.html" target="_blank">
+      <div class="card-preview" style="background:#0d0a08">
+        <div style="padding:30px;text-align:center;padding-top:40px;position:relative">
+          <div style="height:3px;background:linear-gradient(90deg,transparent,#d4a853,#f0d78c,#d4a853,transparent);margin-bottom:30px;opacity:.5"></div>
+          <div style="color:#d4a853;font-size:.6rem;letter-spacing:6px;margin-bottom:12px">— · 乾 坤 定 量 · —</div>
+          <div style="font-size:2.5rem;font-weight:900;font-family:serif;color:#d4a853;text-shadow:0 0 30px rgba(212,168,83,.3);letter-spacing:4px">乾坤量化</div>
+          <div style="width:40px;height:1px;background:#d4a853;margin:16px auto;opacity:.4"></div>
+          <div style="color:#8a8070;font-size:.7rem">观天之道，执天之行</div>
+          <div style="display:flex;gap:20px;justify-content:center;margin-top:20px">
+            <div style="background:#1a1410;border:1px solid rgba(212,168,83,.15);padding:10px 16px">
+              <div style="color:#d4a853;font-weight:900;font-size:1.2rem">5,287</div><div style="color:#8a8070;font-size:.55rem">乾 · 标的</div>
+            </div>
+            <div style="background:#1a1410;border:1px solid rgba(212,168,83,.15);padding:10px 16px">
+              <div style="color:#d4a853;font-weight:900;font-size:1.2rem">+28.3%</div><div style="color:#8a8070;font-size:.55rem">坤 · 收益</div>
+            </div>
+            <div style="background:#1a1410;border:1px solid rgba(212,168,83,.15);padding:10px 16px">
+              <div style="color:#e85545;font-weight:900;font-size:1.2rem">12ms</div><div style="color:#8a8070;font-size:.55rem">离 · 延迟</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card-info">
+        <div class="card-num">DESIGN 05</div>
+        <h3>中国风 · 乾坤奢华</h3>
+        <p>暗金配色 + 篆刻元素 + 易经八卦意象，东方韵味与科技感的融合</p>
+        <div class="color-dots">
+          <div class="dot" style="background:#d4a853"></div><div class="dot" style="background:#c23a2b"></div><div class="dot" style="background:#5b8c5a"></div><div class="dot" style="background:#0d0a08"></div><div class="dot" style="background:#1a1410"></div>
+        </div>
+      </div>
+    </a>
+  </div>
+  <p class="note">点击任意卡片即可在新标签页中预览完整设计 · 所有页面均为独立 HTML 文件，可直接在浏览器中打开</p>
+</div>
+</body>
+</html>

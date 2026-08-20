@@ -1,0 +1,159 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CrystalQuant - 量化投资 | 玻璃拟态</title>
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Noto+Sans+SC:wght@300;400;500;700&display=swap");
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{--glass-bg:rgba(255,255,255,.08);--glass-border:rgba(255,255,255,.12);--glass-shadow:0 8px 32px rgba(0,0,0,.2);--text:#fff;--text-dim:rgba(255,255,255,.55);--accent:#6ee7b7;--accent2:#a78bfa;--accent3:#f472b6;--red:#fca5a5}
+  body{font-family:"Plus Jakarta Sans","Noto Sans SC",sans-serif;min-height:100vh;color:var(--text);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+  /* 动态渐变背景 */
+  .bg-animated{position:fixed;inset:0;z-index:-1;background:linear-gradient(135deg,#0f0c29,#1a1a3e,#24243e);overflow:hidden}
+  .bg-orb{position:absolute;border-radius:50%;filter:blur(120px);opacity:.4;animation:float 20s infinite ease-in-out}
+  .bg-orb:nth-child(1){width:500px;height:500px;background:radial-gradient(circle,#6ee7b7,transparent);top:-10%;left:-5%;animation-delay:0s}
+  .bg-orb:nth-child(2){width:400px;height:400px;background:radial-gradient(circle,#a78bfa,transparent);bottom:-10%;right:-5%;animation-delay:-5s}
+  .bg-orb:nth-child(3){width:350px;height:350px;background:radial-gradient(circle,#f472b6,transparent);top:50%;left:40%;animation-delay:-10s}
+  .bg-orb:nth-child(4){width:300px;height:300px;background:radial-gradient(circle,#38bdf8,transparent);bottom:30%;left:10%;animation-delay:-15s}
+  @keyframes float{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(30px,-30px) scale(1.1)}66%{transform:translate(-20px,20px) scale(.9)}}
+  /* 导航 */
+  .nav{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:100;background:var(--glass-bg);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);border:1px solid var(--glass-border);border-radius:50px;padding:.5rem 2rem;display:flex;align-items:center;gap:2rem;width:fit-content}
+  .nav-logo{font-weight:800;font-size:1.1rem;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-.5px}
+  .nav-links{display:flex;gap:1.5rem;list-style:none}
+  .nav-links a{color:var(--text-dim);text-decoration:none;font-size:.8rem;font-weight:500;transition:all .3s;padding:.3rem 0}
+  .nav-links a:hover,.nav-links a.active{color:var(--text)}
+  .nav-links a.active{border-bottom:2px solid var(--accent)}
+  .nav-btn{padding:.4rem 1.2rem;border-radius:25px;font-size:.75rem;font-weight:600;cursor:pointer;transition:all .3s;border:1px solid var(--glass-border);background:var(--glass-bg);backdrop-filter:blur(10px);color:var(--text)}
+  .nav-btn:hover{background:rgba(255,255,255,.15)}
+  .nav-btn.primary{background:linear-gradient(135deg,var(--accent),#34d399);border:none;color:#0f0c29}
+  .nav-btn.primary:hover{transform:translateY(-2px);box-shadow:0 8px 25px rgba(110,231,183,.3)}
+  /* Hero */
+  .hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8rem 2rem 4rem}
+  .hero-tag{font-size:.7rem;font-weight:600;color:var(--accent);background:rgba(110,231,183,.1);border:1px solid rgba(110,231,183,.2);padding:.3rem 1rem;border-radius:20px;margin-bottom:2rem;letter-spacing:2px;text-transform:uppercase;backdrop-filter:blur(10px)}
+  .hero h1{font-size:clamp(2.8rem,7vw,5.5rem);font-weight:800;line-height:1.05;margin-bottom:1.5rem;letter-spacing:-1.5px}
+  .hero h1 .g1{background:linear-gradient(135deg,#fff,#6ee7b7);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .hero h1 .g2{background:linear-gradient(135deg,#a78bfa,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .hero p{color:var(--text-dim);font-size:1.05rem;max-width:550px;line-height:1.7;margin-bottom:2.5rem}
+  .hero-btns{display:flex;gap:1rem;justify-content:center}
+  .btn-lg{padding:.75rem 2rem;border-radius:30px;font-weight:700;font-size:.9rem;cursor:pointer;transition:all .3s}
+  .btn-lg.glow{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#0f0c29;box-shadow:0 4px 20px rgba(110,231,183,.3)}
+  .btn-lg.glow:hover{transform:translateY(-2px);box-shadow:0 8px 35px rgba(110,231,183,.5)}
+  .btn-lg.ghost{background:var(--glass-bg);backdrop-filter:blur(10px);border:1px solid var(--glass-border);color:var(--text)}
+  .btn-lg.ghost:hover{background:rgba(255,255,255,.12)}
+  /* Glass 卡片组 */
+  .glass-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;max-width:1000px;width:100%;margin-top:3rem}
+  .g-card{background:var(--glass-bg);backdrop-filter:blur(20px);border:1px solid var(--glass-border);border-radius:20px;padding:1.5rem;text-align:left;transition:all .4s;position:relative;overflow:hidden}
+  .g-card::before{content:"";position:absolute;top:0;left:0;width:100%;height:100%;background:linear-gradient(135deg,rgba(255,255,255,.05),transparent);pointer-events:none}
+  .g-card:hover{transform:translateY(-6px);border-color:rgba(255,255,255,.25);box-shadow:0 20px 50px rgba(0,0,0,.3)}
+  .g-card .card-icon{font-size:1.8rem;margin-bottom:.8rem}
+  .g-card .card-val{font-size:1.8rem;font-weight:800;letter-spacing:-1px}
+  .g-card .card-val.up{color:var(--accent)}.g-card .card-val.down{color:var(--red)}
+  .g-card .card-label{font-size:.75rem;color:var(--text-dim);margin-top:.3rem}
+  @media(max-width:900px){.glass-cards{grid-template-columns:repeat(2,1fr)}}
+  /* 功能区 */
+  .section{max-width:1100px;margin:0 auto;padding:4rem 2rem}
+  .section h2{font-size:2rem;font-weight:800;text-align:center;margin-bottom:.5rem;letter-spacing:-.5px}
+  .section .sub{text-align:center;color:var(--text-dim);margin-bottom:3rem;font-size:.9rem}
+  .grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1.5rem}
+  .feature-glass{background:var(--glass-bg);backdrop-filter:blur(20px);border:1px solid var(--glass-border);border-radius:24px;padding:2rem;transition:all .3s;position:relative;overflow:hidden}
+  .feature-glass:hover{border-color:rgba(255,255,255,.2);transform:translateY(-2px)}
+  .feature-glass .f-icon{width:50px;height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;margin-bottom:1.2rem;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
+  .feature-glass h3{font-weight:700;margin-bottom:.5rem;font-size:1.1rem}
+  .feature-glass p{color:var(--text-dim);font-size:.85rem;line-height:1.7}
+  /* 实时面板 */
+  .live-panel{max-width:1100px;margin:0 auto;padding:0 2rem 5rem}
+  .live-grid{display:grid;grid-template-columns:3fr 2fr;gap:1.5rem}
+  .live-card{background:var(--glass-bg);backdrop-filter:blur(25px);border:1px solid var(--glass-border);border-radius:24px;padding:1.8rem}
+  .live-card .lc-head{display:flex;justify-content:space-between;margin-bottom:1.2rem}
+  .live-card .lc-head h4{font-weight:700;font-size:.9rem}
+  .live-card .lc-head .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  .chart-box{height:220px;position:relative}
+  .chart-box svg{width:100%;height:100%}
+  .tok-list{display:flex;flex-direction:column;gap:.5rem}
+  .tok-row{display:flex;justify-content:space-between;padding:.55rem .8rem;border-radius:12px;background:rgba(255,255,255,.03);transition:all .3s;font-size:.85rem}
+  .tok-row:hover{background:rgba(255,255,255,.06)}
+  .tok-chg.up{color:var(--accent)}.tok-chg.down{color:var(--red)}
+  .tok-row .tok-name{font-weight:600}
+  .tok-row .tok-code{color:var(--text-dim);font-size:.7rem;margin-left:.5rem}
+  /* Footer */
+  footer{text-align:center;padding:3rem 2rem;color:var(--text-dim);font-size:.75rem;border-top:1px solid var(--glass-border)}
+  @media(max-width:768px){.nav{flex-wrap:wrap;gap:1rem;justify-content:center;border-radius:24px;padding:.8rem 1.5rem}.nav-links{display:none}.live-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="bg-animated">
+  <div class="bg-orb"></div><div class="bg-orb"></div><div class="bg-orb"></div><div class="bg-orb"></div>
+</div>
+<nav class="nav">
+  <div class="nav-logo">✨ CrystalQuant</div>
+  <ul class="nav-links">
+    <li><a href="#" class="active">首页</a></li><li><a href="#">选股</a></li><li><a href="#">回测</a></li><li><a href="#">策略</a></li><li><a href="#">研究</a></li>
+  </ul>
+  <button class="nav-btn">登录</button><button class="nav-btn primary">立即体验</button>
+</nav>
+
+<section class="hero">
+  <div class="hero-tag">◆ AI-DRIVEN QUANT PLATFORM</div>
+  <h1><span class="g1">通透视野</span><br><span class="g2">量化未来</span></h1>
+  <p>以水晶般通透的数据洞察，揭示市场背后的量化逻辑。智能因子挖掘 × 毫秒级回测 × 实时风控预警</p>
+  <div class="hero-btns">
+    <button class="btn-lg glow">开始探索 →</button>
+    <button class="btn-lg ghost">产品演示 ▸</button>
+  </div>
+  <div class="glass-cards">
+    <div class="g-card"><div class="card-icon">📈</div><div class="card-val up">+28.3%</div><div class="card-label">年化收益率</div></div>
+    <div class="g-card"><div class="card-icon">🎯</div><div class="card-val up">87</div><div class="card-label">今日信号数</div></div>
+    <div class="g-card"><div class="card-icon">⚡</div><div class="card-val" style="color:#e2e8f0">12ms</div><div class="card-label">平均延迟</div></div>
+    <div class="g-card"><div class="card-icon">🛡️</div><div class="card-val down">-12.7%</div><div class="card-label">最大回撤</div></div>
+  </div>
+</section>
+
+<section class="section">
+  <h2>核心引擎</h2>
+  <p class="sub">一体化的量化投资基础设施</p>
+  <div class="grid-2">
+    <div class="feature-glass"><div class="f-icon">🧬</div><h3>AI 因子工厂</h3><p>基于Transformer的因子挖掘框架，自动从200+维度中识别有效信号，持续进化适应市场变化</p></div>
+    <div class="feature-glass"><div class="f-icon">⏱️</div><h3>光速回测</h3><p>Rust底层加速的分布式回测引擎，10年全市场回测秒级完成，逐笔成交级精度</p></div>
+    <div class="feature-glass"><div class="f-icon">🔐</div><h3>多维风控</h3><p>VaR、CVaR、压力测试、情景分析全覆盖，实时监控组合风险暴露</p></div>
+    <div class="feature-glass"><div class="f-icon">💬</div><h3>舆情感知</h3><p>NLP多语言模型实时分析新闻/社交媒体/研报，情绪因子直连交易决策</p></div>
+  </div>
+</section>
+
+<section class="live-panel">
+  <div class="live-grid">
+    <div class="live-card">
+      <div class="lc-head"><h4>策略净值 · Alpha Momentum V2</h4><div class="dot"></div></div>
+      <div class="chart-box">
+        <svg viewBox="0 0 600 220">
+          <defs><linearGradient id="gmGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6ee7b7" stop-opacity=".15"/><stop offset="100%" stop-color="#6ee7b7" stop-opacity="0"/></linearGradient></defs>
+          <rect width="600" height="220" fill="transparent"/>
+          <line x1="0" y1="44" x2="600" y2="44" stroke="rgba(255,255,255,.04)"/>
+          <line x1="0" y1="88" x2="600" y2="88" stroke="rgba(255,255,255,.04)"/>
+          <line x1="0" y1="132" x2="600" y2="132" stroke="rgba(255,255,255,.04)"/>
+          <line x1="0" y1="176" x2="600" y2="176" stroke="rgba(255,255,255,.04)"/>
+          <path d="M0,160 L30,155 L60,150 L90,140 L120,145 L150,130 L180,135 L210,120 L240,105 L270,110 L300,95 L330,80 L360,85 L390,70 L420,60 L450,65 L480,50 L510,40 L540,45 L570,32 L600,28 L600,220 L0,220 Z" fill="url(#gmGrad)"/>
+          <path d="M0,160 L30,155 L60,150 L90,140 L120,145 L150,130 L180,135 L210,120 L240,105 L270,110 L300,95 L330,80 L360,85 L390,70 L420,60 L450,65 L480,50 L510,40 L540,45 L570,32 L600,28" fill="none" stroke="#6ee7b7" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M0,160 L30,158 L60,155 L90,153 L120,150 L150,148 L180,146 L210,144 L240,141 L270,139 L300,137 L330,135 L360,133 L390,131 L420,128 L450,126 L480,124 L510,122 L540,120 L570,118 L600,116" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="1.5" stroke-dasharray="6,4"/>
+          <circle cx="600" cy="28" r="6" fill="#6ee7b7"><animate attributeName="opacity" values="1;.3;1" dur="2s" repeatCount="indefinite"/></circle>
+        </svg>
+      </div>
+    </div>
+    <div class="live-card">
+      <div class="lc-head"><h4>今日优选 TOP 6</h4><span style="color:var(--text-dim);font-size:.75rem">综合评分</span></div>
+      <div class="tok-list">
+        <div class="tok-row"><div><span class="tok-name">贵州茅台</span><span class="tok-code">600519</span></div><div><span style="font-weight:700">1,850.00</span> <span class="tok-chg up">+2.34%</span></div></div>
+        <div class="tok-row"><div><span class="tok-name">宁德时代</span><span class="tok-code">300750</span></div><div><span style="font-weight:700">238.50</span> <span class="tok-chg up">+5.67%</span></div></div>
+        <div class="tok-row"><div><span class="tok-name">中芯国际</span><span class="tok-code">688981</span></div><div><span style="font-weight:700">68.20</span> <span class="tok-chg up">+3.45%</span></div></div>
+        <div class="tok-row"><div><span class="tok-name">比亚迪</span><span class="tok-code">002594</span></div><div><span style="font-weight:700">312.80</span> <span class="tok-chg down">-1.23%</span></div></div>
+        <div class="tok-row"><div><span class="tok-name">隆基绿能</span><span class="tok-code">601012</span></div><div><span style="font-weight:700">22.30</span> <span class="tok-chg up">+1.56%</span></div></div>
+        <div class="tok-row"><div><span class="tok-name">海康威视</span><span class="tok-code">002415</span></div><div><span style="font-weight:700">38.90</span> <span class="tok-chg up">+0.78%</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>© 2026 CrystalQuant · 量化，让投资更透明 · 风险提示：历史数据仅供参考</footer>
+</body>
+</html>

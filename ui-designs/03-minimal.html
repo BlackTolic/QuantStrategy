@@ -1,0 +1,175 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AlphaQuant - 量化投资 | 极简现代</title>
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap");
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{--bg:#fafafa;--surface:#fff;--text:#1a1a2e;--text2:#6b7280;--accent:#2563eb;--accent2:#7c3aed;--green:#059669;--red:#dc2626;--border:#e5e7eb;--shadow:0 1px 3px rgba(0,0,0,.04),0 1px 2px rgba(0,0,0,.06)}
+  body{font-family:Inter,"Noto Sans SC",sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+  /* 导航 */
+  .nav{position:sticky;top:0;z-index:100;background:rgba(255,255,255,.85);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--border);padding:0 2rem;height:56px;display:flex;align-items:center;justify-content:space-between}
+  .nav-logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.25rem;color:var(--text)}
+  .nav-logo .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:dotPulse 2s infinite}
+  @keyframes dotPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.5)}}
+  .nav-links{display:flex;gap:2rem;list-style:none}
+  .nav-links a{color:var(--text2);text-decoration:none;font-size:.875rem;font-weight:500;transition:color .2s;padding:.25rem 0;border-bottom:2px solid transparent}
+  .nav-links a:hover,.nav-links a.active{color:var(--text);border-bottom-color:var(--accent)}
+  .btn{font-size:.8125rem;font-weight:600;padding:.5rem 1.25rem;border-radius:8px;cursor:pointer;transition:all .2s;border:none}
+  .btn-primary{background:var(--accent);color:#fff;box-shadow:0 1px 2px rgba(37,99,235,.3)}
+  .btn-primary:hover{background:#1d4ed8;transform:translateY(-1px);box-shadow:0 4px 12px rgba(37,99,235,.4)}
+  .btn-ghost{background:transparent;color:var(--text)}
+  .btn-ghost:hover{background:#f3f4f6}
+  /* Hero */
+  .hero{padding:6rem 2rem 3rem;max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center}
+  .hero-content .badge{display:inline-block;font-size:.75rem;font-weight:600;color:var(--accent);background:#eff6ff;padding:.3rem .8rem;border-radius:20px;margin-bottom:1.5rem;letter-spacing:.5px}
+  .hero-content h1{font-size:clamp(2.5rem,5vw,3.8rem);font-weight:900;line-height:1.1;letter-spacing:-1px;margin-bottom:1rem}
+  .hero-content h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .hero-content p{color:var(--text2);font-size:1.05rem;line-height:1.7;margin-bottom:2rem;max-width:460px}
+  .hero-actions{display:flex;gap:1rem}
+  .hero-visual{position:relative}
+  .hero-card{background:var(--surface);border-radius:20px;padding:2rem;box-shadow:0 25px 50px -12px rgba(0,0,0,.15);border:1px solid var(--border);transform:rotate(-2deg);transition:transform .3s}
+  .hero-card:hover{transform:rotate(0)}
+  .hero-card .card-row{display:flex;justify-content:space-between;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--border)}
+  .hero-card .card-symbol{font-weight:700;font-size:1rem}
+  .hero-card .card-change{font-weight:600;font-size:.85rem;padding:.2rem .6rem;border-radius:6px}
+  .card-up{color:var(--green);background:#ecfdf5}.card-down{color:var(--red);background:#fef2f2}
+  .hero-card .card-line{font-size:.75rem;color:var(--text2)}
+  /* 滚动数字 */
+  .stats-bar{max-width:1100px;margin:0 auto;padding:1.5rem 2rem;display:flex;gap:3rem;justify-content:center}
+  .stat-item{text-align:center}
+  .stat-num{font-size:2rem;font-weight:800;letter-spacing:-1px}
+  .stat-num.accent{color:var(--accent)}
+  .stat-num.green{color:var(--green)}
+  .stat-cap{font-size:.75rem;color:var(--text2);text-transform:uppercase;letter-spacing:1px;margin-top:.25rem}
+  /* 功能网格 */
+  .section{max-width:1100px;margin:0 auto;padding:5rem 2rem}
+  .section-header{text-align:center;margin-bottom:3rem}
+  .section-header h2{font-size:2rem;font-weight:800;letter-spacing:-.5px;margin-bottom:.5rem}
+  .section-header p{color:var(--text2)}
+  .grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.5rem}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:2rem;transition:all .3s;box-shadow:var(--shadow)}
+  .card:hover{box-shadow:0 10px 30px rgba(0,0,0,.08);transform:translateY(-2px)}
+  .card-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;margin-bottom:1.2rem}
+  .card-icon.blue{background:#eff6ff;color:var(--accent)}
+  .card-icon.purple{background:#f5f3ff;color:var(--accent2)}
+  .card-icon.green{background:#ecfdf5;color:var(--green)}
+  .card-icon.orange{background:#fff7ed;color:#ea580c}
+  .card-icon.rose{background:#fff1f2;color:#e11d48}
+  .card-icon.cyan{background:#ecfeff;color:#0891b2}
+  .card h3{font-weight:700;font-size:1.1rem;margin-bottom:.5rem}
+  .card p{color:var(--text2);font-size:.9rem;line-height:1.6}
+  /* Dashboard 预览 */
+  .dashboard{max-width:1100px;margin:0 auto;padding:0 2rem 5rem}
+  .dash-grid{display:grid;grid-template-columns:2fr 1fr;gap:1.5rem}
+  .dash-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:1.5rem;box-shadow:var(--shadow)}
+  .dash-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}
+  .dash-title{font-weight:700;font-size:.95rem}
+  .dash-badge{font-size:.7rem;font-weight:600;padding:.2rem .6rem;border-radius:12px}
+  .dash-badge.live{color:var(--green);background:#ecfdf5}
+  .chart-container{height:240px;position:relative;border-radius:12px;background:#f9fafb;overflow:hidden}
+  .chart-svg{width:100%;height:100%}
+  .watchlist-item{display:flex;justify-content:space-between;align-items:center;padding:.65rem 0;border-bottom:1px solid #f3f4f6}
+  .watchlist-item:last-child{border:none}
+  .wl-left{display:flex;flex-direction:column}
+  .wl-code{font-size:.65rem;color:var(--text2)}
+  .wl-name{font-weight:600;font-size:.85rem}
+  .wl-right{text-align:right}
+  .wl-price{font-weight:700;font-size:.85rem}
+  .wl-chg{font-size:.75rem;font-weight:600}
+  /* Footer */
+  footer{max-width:1100px;margin:0 auto;padding:3rem 2rem;border-top:1px solid var(--border);text-align:center;color:var(--text2);font-size:.8rem}
+  @media(max-width:768px){.hero{grid-template-columns:1fr}.dash-grid{grid-template-columns:1fr}.nav-links{display:none}.stats-bar{flex-wrap:wrap;gap:1.5rem}}
+</style>
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-logo"><span class="dot"></span>AlphaQuant</div>
+  <ul class="nav-links">
+    <li><a href="#" class="active">概览</a></li><li><a href="#">选股</a></li><li><a href="#">回测</a></li><li><a href="#">组合</a></li><li><a href="#">研究</a></li>
+  </ul>
+  <div style="display:flex;gap:.5rem">
+    <button class="btn btn-ghost">登录</button><button class="btn btn-primary">免费试用</button>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-content">
+    <div class="badge">✦ AI-Powered Quantitative Platform</div>
+    <h1>让数据<span>驱动</span><br>你的每一笔交易</h1>
+    <p>简洁、高效的量化投资平台。通过智能因子筛选与实时回测，帮助你在复杂市场中做出更优决策。</p>
+    <div class="hero-actions">
+      <button class="btn btn-primary" style="font-size:.9rem;padding:.65rem 1.75rem">开始使用 →</button>
+      <button class="btn btn-ghost" style="font-size:.9rem">观看演示 ▸</button>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <div class="hero-card">
+      <div style="font-weight:700;font-size:.9rem;margin-bottom:1rem;display:flex;align-items:center;gap:6px">
+        <span style="width:6px;height:6px;border-radius:50%;background:var(--green)"></span>实时行情
+      </div>
+      <div class="card-row"><span class="card-symbol">贵州茅台</span><span>1,850.00</span><span class="card-change card-up">+2.34%</span></div>
+      <div class="card-row"><span class="card-symbol">宁德时代</span><span>238.50</span><span class="card-change card-up">+5.67%</span></div>
+      <div class="card-row"><span class="card-symbol">比亚迪</span><span>312.80</span><span class="card-change card-down">-1.23%</span></div>
+      <div class="card-row"><span class="card-symbol">中芯国际</span><span>68.20</span><span class="card-change card-up">+3.45%</span></div>
+      <div class="card-row"><span class="card-symbol">隆基绿能</span><span>22.30</span><span class="card-change card-up">+1.56%</span></div>
+      <div class="card-line" style="margin-top:1rem;text-align:center">最后更新 09:45:32 · 延迟15分钟</div>
+    </div>
+  </div>
+</section>
+
+<div class="stats-bar">
+  <div class="stat-item"><div class="stat-num accent">5,287</div><div class="stat-cap">覆盖标的</div></div>
+  <div class="stat-item"><div class="stat-num">99.7%</div><div class="stat-cap">系统可用率</div></div>
+  <div class="stat-item"><div class="stat-num green">+28.3%</div><div class="stat-cap">年化收益</div></div>
+  <div class="stat-item"><div class="stat-num accent">12ms</div><div class="stat-cap">信号延迟</div></div>
+</div>
+
+<section class="section">
+  <div class="section-header"><h2>核心能力</h2><p>从数据接入到策略执行，覆盖量化全流程</p></div>
+  <div class="grid-3">
+    <div class="card"><div class="card-icon blue">🧠</div><h3>AI 多因子选股</h3><p>深度学习模型自动挖掘有效因子，动态权重分配，持续优化选股效果</p></div>
+    <div class="card"><div class="card-icon purple">⚡</div><h3>极速回测引擎</h3><p>10年历史数据全市场回测3秒内完成，精准模拟交易成本与市场冲击</p></div>
+    <div class="card"><div class="card-icon green">🛡️</div><h3>智能风控</h3><p>实时VaR计算、压力测试与止损监控，全方位守护资金安全</p></div>
+    <div class="card"><div class="card-icon orange">📊</div><h3>组合优化</h3><p>均值-方差优化、风险平价、Black-Litterman等多模型组合构建</p></div>
+    <div class="card"><div class="card-icon rose">🔮</div><h3>情绪分析</h3><p>NLP实时解析新闻与社交媒体，情绪因子融入量化决策体系</p></div>
+    <div class="card"><div class="card-icon cyan">📡</div><h3>实时信号</h3><p>毫秒级交易信号生成与推送，不错过任何一个市场机会</p></div>
+  </div>
+</section>
+
+<section class="dashboard">
+  <div class="dash-grid">
+    <div class="dash-card">
+      <div class="dash-header"><span class="dash-title">策略净值曲线</span><span class="dash-badge live">● LIVE</span></div>
+      <div class="chart-container">
+        <svg class="chart-svg" viewBox="0 0 600 240">
+          <defs><linearGradient id="minGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2563eb" stop-opacity=".12"/><stop offset="100%" stop-color="#2563eb" stop-opacity="0"/></linearGradient></defs>
+          <rect width="600" height="240" fill="#f9fafb"/>
+          <line x1="0" y1="48" x2="600" y2="48" stroke="#e5e7eb"/><line x1="0" y1="96" x2="600" y2="96" stroke="#e5e7eb"/><line x1="0" y1="144" x2="600" y2="144" stroke="#e5e7eb"/><line x1="0" y1="192" x2="600" y2="192" stroke="#e5e7eb"/>
+          <path d="M0,180 L40,175 L80,170 L120,160 L160,165 L200,150 L240,155 L280,135 L320,115 L360,120 L400,100 L440,85 L480,90 L520,70 L560,55 L600,50 L600,240 L0,240 Z" fill="url(#minGrad)"/>
+          <path d="M0,180 L40,175 L80,170 L120,160 L160,165 L200,150 L240,155 L280,135 L320,115 L360,120 L400,100 L440,85 L480,90 L520,70 L560,55 L600,50" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M0,180 L40,178 L80,175 L120,172 L160,170 L200,168 L240,165 L280,163 L320,160 L360,158 L400,155 L440,153 L480,150 L520,148 L560,145 L600,143" fill="none" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="6,4"/>
+          <circle cx="600" cy="50" r="7" fill="#2563eb"><animate attributeName="r" values="7;10;7" dur="2s" repeatCount="indefinite"/></circle>
+          <text x="10" y="16" fill="#6b7280" font-size="10" font-family="Inter">净值</text>
+          <text x="10" y="30" fill="#2563eb" font-size="10" font-family="Inter">—— 策略</text>
+          <text x="80" y="30" fill="#9ca3af" font-size="10" font-family="Inter">- - 基准</text>
+        </svg>
+      </div>
+    </div>
+    <div class="dash-card">
+      <div class="dash-header"><span class="dash-title">自选关注</span><span style="font-size:.7rem;color:var(--text2)">6只</span></div>
+      <div class="watchlist-item"><div class="wl-left"><span class="wl-name">贵州茅台</span><span class="wl-code">600519</span></div><div class="wl-right"><span class="wl-price">1,850.00</span><br><span class="wl-chg card-up">+2.34%</span></div></div>
+      <div class="watchlist-item"><div class="wl-left"><span class="wl-name">宁德时代</span><span class="wl-code">300750</span></div><div class="wl-right"><span class="wl-price">238.50</span><br><span class="wl-chg card-up">+5.67%</span></div></div>
+      <div class="watchlist-item"><div class="wl-left"><span class="wl-name">比亚迪</span><span class="wl-code">002594</span></div><div class="wl-right"><span class="wl-price">312.80</span><br><span class="wl-chg card-down">-1.23%</span></div></div>
+      <div class="watchlist-item"><div class="wl-left"><span class="wl-name">中芯国际</span><span class="wl-code">688981</span></div><div class="wl-right"><span class="wl-price">68.20</span><br><span class="wl-chg card-up">+3.45%</span></div></div>
+      <div class="watchlist-item"><div class="wl-left"><span class="wl-name">隆基绿能</span><span class="wl-code">601012</span></div><div class="wl-right"><span class="wl-price">22.30</span><br><span class="wl-chg card-up">+1.56%</span></div></div>
+      <div class="watchlist-item"><div class="wl-left"><span class="wl-name">药明康德</span><span class="wl-code">603259</span></div><div class="wl-right"><span class="wl-price">45.60</span><br><span class="wl-chg card-down">-0.89%</span></div></div>
+    </div>
+  </div>
+</section>
+
+<footer>© 2026 AlphaQuant · 风险提示：市场有风险，投资需谨慎。历史业绩不预示未来表现。</footer>
+</body>
+</html>

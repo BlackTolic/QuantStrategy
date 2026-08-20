@@ -1,0 +1,168 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuantForge - 量化投资平台 | 赛博朋克暗黑科技</title>
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+SC:wght@300;400;700&display=swap");
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{--bg:#0a0a0f;--card:#0d0d1a;--neon-cyan:#00f0ff;--neon-purple:#b347ea;--neon-pink:#ff2d95;--neon-green:#39ff14;--text:#c8c8d0;--border:rgba(0,240,255,.15)}
+  body{font-family:"Noto Sans SC",sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;line-height:1.6}
+  /* 背景粒子动画 */
+  #particles{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+  /* 顶部导航 */
+  .navbar{position:fixed;top:0;width:100%;z-index:100;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:64px}
+  .nav-logo{font-family:Orbitron,sans-serif;font-size:1.5rem;font-weight:900;background:linear-gradient(135deg,var(--neon-cyan),var(--neon-purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:2px}
+  .nav-links{display:flex;gap:2rem;list-style:none}
+  .nav-links a{color:var(--text);text-decoration:none;font-size:.9rem;transition:all .3s;position:relative}
+  .nav-links a:hover{color:var(--neon-cyan);text-shadow:0 0 10px var(--neon-cyan)}
+  .nav-links a::after{content:"";position:absolute;bottom:-4px;left:0;width:0;height:2px;background:var(--neon-cyan);transition:width .3s;box-shadow:0 0 10px var(--neon-cyan)}
+  .nav-links a:hover::after{width:100%}
+  .nav-actions{display:flex;gap:1rem;align-items:center}
+  .btn{font-family:Orbitron,sans-serif;font-size:.75rem;padding:.6rem 1.5rem;border-radius:4px;cursor:pointer;text-transform:uppercase;transition:all .3s;letter-spacing:1px}
+  .btn-outline{border:1px solid var(--neon-cyan);color:var(--neon-cyan);background:transparent}
+  .btn-outline:hover{background:var(--neon-cyan);color:#000;box-shadow:0 0 20px rgba(0,240,255,.4)}
+  .btn-glow{background:linear-gradient(135deg,var(--neon-cyan),var(--neon-purple));color:#000;border:none;box-shadow:0 0 15px rgba(0,240,255,.3)}
+  .btn-glow:hover{box-shadow:0 0 30px rgba(0,240,255,.6);transform:translateY(-2px)}
+  /* Hero */
+  .hero{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6rem 2rem 4rem}
+  .hero-badge{font-family:Orbitron,sans-serif;font-size:.7rem;color:var(--neon-cyan);border:1px solid var(--neon-cyan);padding:.3rem 1rem;border-radius:20px;letter-spacing:3px;margin-bottom:2rem;animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:.6}50%{opacity:1}}
+  .hero h1{font-family:Orbitron,sans-serif;font-size:clamp(2.5rem,6vw,5rem);font-weight:900;line-height:1.1;margin-bottom:1.5rem}
+  .hero h1 .line1{display:block;background:linear-gradient(135deg,#fff,var(--neon-cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .hero h1 .line2{display:block;background:linear-gradient(135deg,var(--neon-purple),var(--neon-pink));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .hero-sub{font-size:1.1rem;color:#888;max-width:600px;margin-bottom:2.5rem}
+  .hero-stats{display:flex;gap:3rem;margin-bottom:3rem}
+  .stat{text-align:center}
+  .stat-value{font-family:Orbitron,sans-serif;font-size:2rem;font-weight:700;color:var(--neon-cyan);text-shadow:0 0 20px rgba(0,240,255,.3)}
+  .stat-label{font-size:.75rem;color:#666;margin-top:.3rem}
+  /* 实时数据跑马灯 */
+  .ticker{position:relative;z-index:1;width:100%;max-width:900px;padding:1rem;background:var(--card);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-top:1rem}
+  .ticker-title{font-family:Orbitron,sans-serif;font-size:.65rem;color:var(--neon-cyan);letter-spacing:3px;margin-bottom:.8rem}
+  .ticker-stream{display:flex;gap:2rem;overflow:hidden}
+  .ticker-item{display:flex;align-items:center;gap:.5rem;font-size:.8rem;white-space:nowrap;animation:scroll 20s linear infinite}
+  .ticker-name{color:#aaa}.ticker-up{color:var(--neon-green)}.ticker-down{color:var(--neon-pink)}
+  @keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  /* 功能卡片 */
+  .features{position:relative;z-index:1;padding:4rem 2rem;max-width:1200px;margin:0 auto}
+  .section-title{font-family:Orbitron,sans-serif;font-size:1.8rem;color:#fff;text-align:center;margin-bottom:.5rem}
+  .section-sub{text-align:center;color:#666;margin-bottom:3rem;font-size:.9rem}
+  .feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.5rem}
+  .feature-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:2rem;transition:all .4s;position:relative;overflow:hidden}
+  .feature-card::before{content:"";position:absolute;top:0;left:0;width:100%;height:2px;background:linear-gradient(90deg,transparent,var(--neon-cyan),transparent);opacity:0;transition:opacity .4s}
+  .feature-card:hover::before{opacity:1}
+  .feature-card:hover{border-color:var(--neon-cyan);transform:translateY(-4px);box-shadow:0 10px 40px rgba(0,240,255,.1)}
+  .feature-icon{font-size:2rem;margin-bottom:1rem}
+  .feature-card h3{color:#fff;font-size:1.1rem;margin-bottom:.8rem}
+  .feature-card p{color:#888;font-size:.85rem}
+  /* Dashboard 预览 */
+  .dashboard{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:2rem}
+  .dashboard-panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:2rem;display:grid;grid-template-columns:2fr 1fr;gap:1.5rem}
+  .chart-area{background:#06060f;border-radius:8px;height:350px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(0,240,255,.08);position:relative;overflow:hidden}
+  .chart-grid{position:absolute;width:100%;height:100%}
+  .chart-grid line{stroke:rgba(0,240,255,.06);stroke-width:1}
+  .chart-line{stroke:var(--neon-cyan);stroke-width:2;fill:none;filter:drop-shadow(0 0 6px var(--neon-cyan))}
+  .chart-area-fill{fill:url(#grad);opacity:.1}
+  .chart-label{position:absolute;color:#555;font-size:.7rem;font-family:Orbitron,sans-serif}
+  .order-book{display:flex;flex-direction:column;gap:.3rem}
+  .order-row{display:flex;justify-content:space-between;font-size:.75rem;font-family:Orbitron,sans-serif;padding:.4rem .6rem;border-radius:4px}
+  .order-row.buy{background:rgba(57,255,20,.05);color:var(--neon-green)}
+  .order-row.sell{background:rgba(255,45,149,.05);color:var(--neon-pink)}
+  /* 页脚 */
+  footer{position:relative;z-index:1;text-align:center;padding:3rem 2rem;border-top:1px solid var(--border);color:#444;font-size:.75rem}
+  @media(max-width:768px){.nav-links{display:none}.hero-stats{flex-direction:column;gap:1rem}.dashboard-panel{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<canvas id="particles"></canvas>
+<nav class="navbar">
+  <div class="nav-logo">QUANTFORGE</div>
+  <ul class="nav-links">
+    <li><a href="#">行情</a></li><li><a href="#">选股</a></li><li><a href="#">回测</a></li><li><a href="#">组合</a></li><li><a href="#">AI 策略</a></li>
+  </ul>
+  <div class="nav-actions"><button class="btn btn-outline">登录</button><button class="btn btn-glow">开始交易</button></div>
+</nav>
+<section class="hero">
+  <div class="hero-badge">⚡ ALGORITHMIC TRADING</div>
+  <h1><span class="line1">量化驱动</span><span class="line2">智胜未来</span></h1>
+  <p class="hero-sub">融合深度学习与多因子模型，实时扫描全市场5000+标的，秒级生成交易信号</p>
+  <div class="hero-stats">
+    <div class="stat"><div class="stat-value" id="stat1">5,287</div><div class="stat-label">覆盖标的</div></div>
+    <div class="stat"><div class="stat-value" id="stat2">99.7%</div><div class="stat-label">系统可用率</div></div>
+    <div class="stat"><div class="stat-value" id="stat3">12ms</div><div class="stat-label">信号延迟</div></div>
+    <div class="stat"><div class="stat-value" id="stat4">¥8.6B</div><div class="stat-label">管理规模</div></div>
+  </div>
+  <div class="ticker">
+    <div class="ticker-title">◆ LIVE MARKET DATA ◆</div>
+    <div class="ticker-stream">
+      <div class="ticker-item"><span class="ticker-name">贵州茅台</span><span class="ticker-up">+2.34%</span><span>1,850.00</span></div>
+      <div class="ticker-item"><span class="ticker-name">宁德时代</span><span class="ticker-up">+5.67%</span><span>238.50</span></div>
+      <div class="ticker-item"><span class="ticker-name">比亚迪</span><span class="ticker-down">-1.23%</span><span>312.80</span></div>
+      <div class="ticker-item"><span class="ticker-name">中芯国际</span><span class="ticker-up">+3.45%</span><span>68.20</span></div>
+      <div class="ticker-item"><span class="ticker-name">药明康德</span><span class="ticker-down">-0.89%</span><span>45.60</span></div>
+      <div class="ticker-item"><span class="ticker-name">隆基绿能</span><span class="ticker-up">+1.56%</span><span>22.30</span></div>
+      <div class="ticker-item"><span class="ticker-name">贵州茅台</span><span class="ticker-up">+2.34%</span><span>1,850.00</span></div>
+      <div class="ticker-item"><span class="ticker-name">宁德时代</span><span class="ticker-up">+5.67%</span><span>238.50</span></div>
+    </div>
+  </div>
+</section>
+<section class="features">
+  <h2 class="section-title">核心引擎</h2>
+  <p class="section-sub">全栈量化基础设施，从数据到交易的一站式解决方案</p>
+  <div class="feature-grid">
+    <div class="feature-card"><div class="feature-icon">🧠</div><h3>AI 多因子选股</h3><p>基于Transformer架构的因子挖掘引擎，自动识别200+有效因子，动态权重分配</p></div>
+    <div class="feature-card"><div class="feature-icon">⚡</div><h3>纳秒级回测</h3><p>C++底层加速，10年历史数据全市场回测<3秒，精准还原滑点与冲击成本</p></div>
+    <div class="feature-card"><div class="feature-icon">📊</div><h3>实时风控</h3><p>VaR/CVaR实时计算，压力测试覆盖黑天鹅场景，毫秒级止损触发</p></div>
+    <div class="feature-card"><div class="feature-icon">🔮</div><h3>情绪感知</h3><p>NLP实时解析新闻+社交媒体情绪，量化舆情因子融入交易决策</p></div>
+  </div>
+</section>
+<section class="dashboard">
+  <div class="dashboard-panel">
+    <div class="chart-area">
+      <svg class="chart-grid" viewBox="0 0 600 350"><line x1="0" y1="58" x2="600" y2="58"/><line x1="0" y1="116" x2="600" y2="116"/><line x1="0" y1="174" x2="600" y2="174"/><line x1="0" y1="232" x2="600" y2="232"/><line x1="0" y1="290" x2="600" y2="290"/></svg>
+      <svg viewBox="0 0 600 350" style="position:absolute;width:100%;height:100%">
+        <defs><linearGradient id="grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#00f0ff" stop-opacity=".3"/><stop offset="100%" stop-color="#00f0ff" stop-opacity="0"/></linearGradient></defs>
+        <path class="chart-area-fill" d="M0,280 L30,260 L60,250 L90,200 L120,220 L150,180 L180,190 L210,160 L240,140 L270,150 L300,120 L330,110 L360,130 L390,100 L420,90 L450,110 L480,80 L510,70 L540,85 L570,60 L600,75 L600,350 L0,350 Z"/>
+        <path class="chart-line" d="M0,280 L30,260 L60,250 L90,200 L120,220 L150,180 L180,190 L210,160 L240,140 L270,150 L300,120 L330,110 L360,130 L390,100 L420,90 L450,110 L480,80 L510,70 L540,85 L570,60 L600,75"/>
+      </svg>
+      <span class="chart-label" style="top:10px;left:10px">沪深300 · 日K</span>
+    </div>
+    <div class="order-book">
+      <div style="font-family:Orbitron;font-size:.7rem;color:var(--neon-cyan);margin-bottom:.5rem">ORDER BOOK</div>
+      <div class="order-row sell"><span>¥312.80</span><span>1,200</span></div><div class="order-row sell"><span>¥312.50</span><span>800</span></div><div class="order-row sell"><span>¥312.20</span><span>2,100</span></div><div class="order-row sell"><span>¥312.00</span><span>500</span></div>
+      <div style="text-align:center;color:#888;padding:.3rem;font-family:Orbitron;font-size:.6rem">━ SPREAD 0.30 ━</div>
+      <div class="order-row buy"><span>¥311.70</span><span>1,500</span></div><div class="order-row buy"><span>¥311.50</span><span>3,000</span></div><div class="order-row buy"><span>¥311.20</span><span>900</span></div><div class="order-row buy"><span>¥311.00</span><span>2,400</span></div>
+    </div>
+  </div>
+</section>
+<footer>© 2026 QUANTFORGE · 量化投资平台 · 风险提示：历史业绩不预示未来收益</footer>
+<script>
+  // 粒子背景
+  const canvas=document.getElementById("particles"),ctx=canvas.getContext("2d");
+  let w,h,particles=[];
+  function resize(){w=canvas.width=window.innerWidth;h=canvas.height=window.innerHeight}
+  resize();window.addEventListener("resize",resize);
+  for(let i=0;i<80;i++)particles.push({x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-.5)*.5,vy:(Math.random()-.5)*.5,r:Math.random()*2+1});
+  function animate(){
+    ctx.clearRect(0,0,w,h);
+    particles.forEach(p=>{
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.x<0||p.x>w)p.vx*=-1;if(p.y<0||p.y>h)p.vy*=-1;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle="rgba(0,240,255,.15)";ctx.fill();
+    });
+    // 连线
+    for(let i=0;i<particles.length;i++)for(let j=i+1;j<particles.length;j++){
+      const dx=particles[i].x-particles[j].x,dy=particles[i].y-particles[j].y,dist=Math.sqrt(dx*dx+dy*dy);
+      if(dist<120){ctx.beginPath();ctx.moveTo(particles[i].x,particles[i].y);ctx.lineTo(particles[j].x,particles[j].y);ctx.strokeStyle=`rgba(0,240,255,${.04*(1-dist/120)})`;ctx.lineWidth=.5;ctx.stroke()}
+    }
+    requestAnimationFrame(animate)
+  }
+  animate();
+  // 数字动画
+  function countUp(el,target){let c=0,s=target.includes("B")?target:parseFloat(target),inc=s/60,isFloat=target.includes(".")||target.includes("%");const timer=setInterval(()=>{c+=inc;if(c>=s){el.textContent=target;clearInterval(timer)}else el.textContent=isFloat?c.toFixed(1).replace(/\.0$/,"")+"%":Math.floor(c).toLocaleString()},30)}
+  setTimeout(()=>{countUp(document.getElementById("stat1"),"5,287");countUp(document.getElementById("stat2"),"99.7%");countUp(document.getElementById("stat3"),"12ms");countUp(document.getElementById("stat4"),"¥8.6B")},500)
+</script>
+</body>
+</html>
