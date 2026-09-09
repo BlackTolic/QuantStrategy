@@ -67,6 +67,7 @@ logs/
 # ============ 导出结果 ============
 results/*.csv
 results/*.xlsx
+results/*.png
 *.csv.bak
 
 # ============ 密钥 / 环境变量 ============
@@ -98,3 +99,7 @@ ui-designs/*.html
 docs/_build/
 site/
 .sphinx-build/
+
+# ============ 本地临时调试脚本(_xxx.py) ==========
+_*.py
+_trash/

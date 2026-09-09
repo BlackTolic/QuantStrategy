@@ -2,3 +2,11 @@
 pandas>=2.1.0
 numpy>=1.24.0
 flask>=3.0.0
+# 数据持久化与调度
+apscheduler>=3.10.0
+# 沪市/深市分类与基础面
+tushare>=1.4.0
+# 回测报告与图表
+matplotlib>=3.7.0
+# 测试
+pytest>=7.4.0

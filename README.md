@@ -1,66 +1,243 @@
-# Python 量化选股工具
+# QuantStrategy · A 股量化数据基础设施
 
-一个轻量的 A 股基本面筛选工具，支持：
+> 每天自动拉取**沪市 + 深市**全部 A 股的日线行情、每日估值、财务摘要,落进本地 SQLite,
+> 供回测引擎复盘任意量化策略。
+> 自带 Web UI(Flask) + 回测引擎(向量化,自研) + 每日调度(Windows 计划任务)。
 
-- 使用 [AKShare](https://akshare.akfamily.xyz/) 拉取当日 A 股行情与估值指标；
-- 按成交量、成交额、PE、PB、涨跌幅、市值等条件组合筛选；
-- 将原始数据缓存到本地，便于复用和离线分析；
-- 从已有 CSV 文件筛选，适合接入自己的数据源。
+## ✨ 能力清单
 
-## 安装
+| 模块 | 路径 | 能力 |
+|------|------|------|
+| **数据采集** | `data_pipeline/` | 6 类 sync 脚本 + 适配层;akshare → SQLite;增量 + 断点续传 |
+| **回测引擎** | `backtest/` | 向量化,T+1、佣金最低 5 元、印花税、滑点全支持 |
+| **策略库** | `backtest/strategies/` | MA Cross / Momentum / Value (Low PE/PB) |
+| **Web UI** | `web_app.py` | 5 页面 + 11 个真实 API(不再 `np.random` 假数据) |
+| **调度** | `scheduler/` | APScheduler 进程内 + Windows 计划任务双轨 |
+| **数据库** | `db/quant.db` | SQLite(WAL 模式),9 张业务表 + 完整索引 |
+
+## 🚀 快速开始
+
+### 1. 安装
 
 ```powershell
-python -m venv .venv
+# 克隆后进入项目目录
+cd F:\Code\Project\13INVESTMENT\QuantStrategy
+
+# 创建/激活虚拟环境(项目里已经有 .venv,直接激活)
 .\.venv\Scripts\Activate.ps1
+
+# 安装依赖(若 venv 是空的)
 pip install -r requirements.txt
 ```
 
-## 快速开始
-
-拉取全市场快照并筛选：
+### 2. 初始化数据库(建表)
 
 ```powershell
-python app.py fetch --cache data/a_share_spot.csv
-python app.py screen --source data/a_share_spot.csv --min-volume 1000000 --max-pe 30 --max-pb 3
+python -m db.sqlite_db init
 ```
 
-也可一步拉取并筛选：
+### 3. 拉数据(增量 / 首次全量)
 
 ```powershell
-python app.py screen --fetch --min-volume 1000000 --min-pe 0 --max-pe 30 --min-pb 0 --max-pb 3 --sort volume
+# 先同步股票基础信息(只列名/行业/上市日,1 次即可,变化少)
+python -m data_pipeline.sync_runner basic
+
+# 同步交易日历(每月 1 号同步,跑 1 次即可)
+python -m data_pipeline.sync_runner calendar
+
+# 同步日线行情(每天跑;首次全量估计 30-60 分钟,后续每日增量 5-10 分钟)
+python -m data_pipeline.sync_runner daily
+
+# 同步每日估值(PE/PB/总市值),全市场一次
+python -m data_pipeline.sync_runner daily_basic
+
+# 同步主要指数(沪深300/中证500/创业板等)
+python -m data_pipeline.sync_runner index
+
+# 一键跑所有(顺序: basic → calendar → daily → daily_basic → index)
+python -m data_pipeline.sync_runner all
 ```
 
-使用自己的 CSV：
+> **首次跑可以加 `--limit` 限制只同步前 N 只**(看 `python -m data_pipeline.sync_runner financial --help`),
+> 验证网络通、数据正常后再跑全量。
+
+### 4. 跑回测
 
 ```powershell
-python app.py screen --source my_stocks.csv --min-volume 500000 --max-pe 20
+# 列出所有策略
+python -m backtest.run --list
+
+# 跑 MA Cross(贵州茅台 5 年)
+python -m backtest.run --strategy ma_cross --code 600519 --start 2020-01-01 --end 2024-12-31
+
+# 跑 Momentum,自定义参数
+python -m backtest.run --strategy momentum --code 600519 --start 2022-01-01 --end 2024-12-31
+
+# Value(低 PE/PB)
+python -m backtest.run --strategy value --code 600519 --start 2023-01-01 --end 2024-12-31
 ```
 
-输出可保存为 CSV：
+报告产出:
+- `results/backtest_<strategy>_<code>_<start>_<end>.png` — 资金曲线 + 回撤图
+- 写入 `backtest_result` 表(可在 Web UI 查看历史回测)
+
+### 5. 启动 Web UI
 
 ```powershell
-python app.py screen --fetch --max-pe 25 --max-pb 2.5 --output results/value_stocks.csv
+python web_app.py
+# 浏览器打开 http://127.0.0.1:5000
 ```
 
-## 字段与单位
+页面:
+- `/` 首页 + 选股
+- `/backtest` 回测(已接入真实回测引擎)
+- `/portfolio` 组合优化
+- `/risk` 风险指标
 
-| 字段 | 含义 | 单位 |
-| --- | --- | --- |
-| `volume` | 成交量 | 手（1 手 = 100 股） |
-| `amount` | 成交额 | 元 |
-| `pe` | 市盈率（动态） | 倍 |
-| `pb` | 市净率 | 倍 |
-| `turnover_rate` | 换手率 | % |
-| `market_cap` | 总市值 | 元 |
+### 6. 开启每天自动同步
 
-PE/PB 为负值或缺失时通常没有可比意义；默认筛选会排除这些记录。行情和估值是快照数据，请勿将本工具输出视为投资建议。
+```powershell
+# 方式 A:Windows 计划任务(推荐,生产环境)
+powershell -ExecutionPolicy Bypass -File scheduler\install_task.ps1
+# 每天 16:30 收盘后自动跑
 
-## 命令说明
-
-```text
-python app.py fetch [--cache 路径]
-python app.py screen [--fetch | --source 路径] [筛选条件]
+# 方式 B:进程内 scheduler(开发环境)
+python -m scheduler.daily_job start
 ```
 
-运行 `python app.py screen --help` 查看所有筛选参数。
+## 📁 目录结构
 
+```
+QuantStrategy/
+├── ARCHITECTURE.md            # 架构说明(决策记录)
+├── README.md                  # 本文件
+├── requirements.txt
+├── config.py                  # 全局配置(路径/限流/回测默认)
+│
+├── db/                        # SQLite 封装
+│   ├── schema.sql             # 9 张业务表 + 索引
+│   ├── sqlite_db.py           # 连接管理 / upsert / 同步日志 / health
+│   └── quant.db               # 实际数据库(WAL 模式)
+│
+├── data_pipeline/             # 数据采集
+│   ├── source_akshare.py      # 唯一与 akshare 耦合的适配层
+│   ├── sync_basic.py          # 股票基础信息
+│   ├── sync_daily.py          # 日线行情(增量)
+│   ├── sync_daily_basic.py    # 每日估值
+│   ├── sync_calendar.py       # 交易日历
+│   ├── sync_index.py          # 指数日线
+│   ├── sync_financial.py      # 财务摘要
+│   └── sync_runner.py         # CLI 入口
+│
+├── backtest/                  # 回测引擎
+│   ├── data_loader.py         # DB → DataFrame
+│   ├── metrics.py             # 业绩指标(纯函数)
+│   ├── engine.py              # 向量化回测 + T+1 + 佣金
+│   ├── run.py                 # CLI + PNG 报告
+│   └── strategies/
+│       ├── base.py
+│       ├── ma_cross.py        # 均线交叉
+│       ├── momentum.py        # 动量
+│       └── value.py           # 低 PE/PB
+│
+├── scheduler/                 # 调度
+│   ├── daily_job.py           # APScheduler + CLI
+│   └── install_task.ps1       # Windows 计划任务
+│
+├── app.py                     # 旧版 CLI 工具(保留)
+├── quant_screening.py         # 旧版筛选(保留)
+├── web_app.py                 # Flask Web(已重写,接真实 DB)
+│
+├── templates/                 # Jinja2 模板
+├── static/                    # 静态资源
+└── tests/                     # pytest 测试(39 个)
+    ├── test_quant_screening.py
+    ├── test_sync_smoke.py
+    ├── test_backtest.py
+    ├── test_web_api.py
+    └── test_scheduler_smoke.py
+```
+
+## 🗄️ 数据表
+
+`db/quant.db` 共 9 张业务表:
+
+| 表 | 用途 |
+|----|------|
+| `stock_basic` | 股票基础(code, exchange=SH/SZ/BJ, name, industry, list_date, status) |
+| `stock_daily` | 日线行情(code, date, OHLC, volume, amount, turnover_rate) |
+| `stock_daily_basic` | 每日估值(PE_TTM, PB, 总市值, 流通市值) |
+| `stock_financial` | 财务摘要(收入, 净利, 毛利率, ROE, EPS) |
+| `index_daily` | 指数日线(沪深300, 中证500, 创业板指...) |
+| `trade_calendar` | 交易日历 |
+| `data_sync_log` | 同步日志(断点续传 / 排查用) |
+| `strategy` | 策略元数据 |
+| `backtest_result` | 回测结果(含资金曲线 / 交易明细 JSON) |
+
+## 🧪 测试
+
+```powershell
+# 跑全部测试(39 个,约 3 秒)
+python -m pytest tests/ -v
+
+# 跑单个模块
+python -m pytest tests/test_backtest.py -v
+python -m pytest tests/test_sync_smoke.py -v
+python -m pytest tests/test_web_api.py -v
+```
+
+## ❓ 常见问题
+
+### Q1:akshare 拉数据失败(SSL/Proxy 错误)
+
+公司代理拦了 `82.push2.eastmoney.com` 等域。在防火墙加白名单,或:
+```powershell
+$env:HTTP_PROXY="http://your-proxy:8080"
+$env:HTTPS_PROXY="http://your-proxy:8080"
+python -m data_pipeline.sync_runner basic
+```
+
+### Q2:Web UI `/api/backtest` 返回 501
+
+回测模块未就绪。检查 `backtest/` 目录是否存在,或 `pip install -r requirements.txt` 重装依赖。
+
+### Q3:PowerShell 中文乱码
+
+不影响功能(数据 UTF-8,DB 正确)。只影响 stdout 打印。设:
+```powershell
+$env:PYTHONIOENCODING="utf-8"
+chcp 65001
+```
+或用 Windows Terminal / pwsh 7+。
+
+### Q4:首次同步要多久?
+
+- `basic` 1-2 分钟(5000+ 只)
+- `daily` 30-60 分钟(5000+ 只 × 5 年)
+- `daily_basic` 1-2 分钟(1 次拿全市场)
+- `index` < 10 秒(8 个指数)
+- 财务(`financial`):**默认不跑**,接口慢且变化少。需要时单独跑 `python -m data_pipeline.sync_runner financial --limit 100`
+
+### Q5:回测结果怎么查看?
+
+```powershell
+# 直接看 PNG 报告
+explorer results\
+
+# 查 DB
+python -c "from db import fetch_all; import json; [print(dict(r)) for r in fetch_all('SELECT id, strategy_name, start_date, total_return, sharpe_ratio FROM backtest_result ORDER BY id DESC LIMIT 10')]"
+
+# Web UI
+python web_app.py  # 浏览器 http://127.0.0.1:5000/backtest
+```
+
+## 🛣️ Roadmap(已规划,未实现)
+
+- [ ] 多标的组合回测(目前是单标的)
+- [ ] 因子挖掘 / 机器学习策略
+- [ ] 实盘下单接口(目前是研究 / 回测)
+- [ ] 港股 / 美股(akshare 已有接口,需要新加 sync)
+
+## 📜 License
+
+本项目仅用于量化研究,**不构成投资建议**。股市有风险,投资需谨慎。
