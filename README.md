@@ -8,10 +8,10 @@
 
 | 模块 | 路径 | 能力 |
 |------|------|------|
-| **数据采集** | `data_pipeline/` | 6 类 sync 脚本 + 适配层;akshare → SQLite;增量 + 断点续传 |
+| **数据采集** | `data_pipeline/` | 8 类 sync 脚本 + 适配层;akshare → SQLite;增量 + 断点续传 |
 | **回测引擎** | `backtest/` | 向量化,T+1、佣金最低 5 元、印花税、滑点全支持 |
 | **策略库** | `backtest/strategies/` | MA Cross / Momentum / Value (Low PE/PB) |
-| **Web UI** | `web_app.py` | 5 页面 + 11 个真实 API(不再 `np.random` 假数据) |
+| **Web UI** | `web_app.py` | 6 页面 + 18 个真实 API(不再 `np.random` 假数据);含界面内手动同步写库 |
 | **调度** | `scheduler/` | APScheduler 进程内 + Windows 计划任务双轨 |
 | **数据库** | `db/quant.db` | SQLite(WAL 模式),9 张业务表 + 完整索引 |
 
@@ -54,12 +54,30 @@ python -m data_pipeline.sync_runner daily_basic
 # 同步主要指数(沪深300/中证500/创业板等)
 python -m data_pipeline.sync_runner index
 
-# 一键跑所有(顺序: basic → calendar → daily → daily_basic → index)
+# 补**历史**估值(PE_TTM/PB/总市值,日频)—— Value 策略回测必需
+# 数据源:百度估值接口;默认"近三年"日频最全,首次约 20-25 分钟
+python -m data_pipeline.sync_runner valuation --period 近三年
+
+# 同步全市场两融(融资融券)概况 —— 仪表盘"融资余额走势"数据源
+# 一次返回全部历史(2012-09 至今),全量 upsert,约 3 秒
+python -m data_pipeline.sync_runner margin
+
+# 计算市场宽度与情绪指标 —— 仪表盘"情绪温度/市场宽度"数据源
+# 从本地行情实时算,不入网;约 60 秒
+python -m data_pipeline.sync_runner breadth
+
+# 同步申万行业(一级 31 / 二级 124)—— "行业指数"页面数据源
+# 成分股 + 行业指数行情 + 由本地个股估值聚合出行业日频估值(整体法 PE/PB 及历史分位)
+python -m data_pipeline.sync_runner industry
+
+# 一键跑所有(顺序: basic → calendar → daily → daily_basic → index → margin → breadth → industry)
 python -m data_pipeline.sync_runner all
 ```
 
 > **首次跑可以加 `--limit` 限制只同步前 N 只**(看 `python -m data_pipeline.sync_runner financial --help`),
 > 验证网络通、数据正常后再跑全量。
+>
+> `valuation` 断了可以断点续跑:`--start-code 600000` 从某个代码往后接着补。
 
 ### 4. 跑回测
 
@@ -93,6 +111,25 @@ python web_app.py
 - `/backtest` 回测(已接入真实回测引擎)
 - `/portfolio` 组合优化
 - `/risk` 风险指标
+- `/industry` 行业指数(申万一级/二级:估值分位、平均指标、涨跌幅、成分股)
+
+**界面内手动更新数据**:顶栏「⇅ 数据更新」按钮打开同步面板,可在界面里直接触发
+基础信息 / 交易日历 / 日线行情 / 估值快照 / 历史估值 / 指数 / 财务摘要 / 行业(申万)等任务,
+子进程后台跑同步并**实时写库**;面板下方显示各表当前行数与本次写入增量(`+N 行`)、实时运行日志。
+
+| 任务 | 可填参数 | 预计耗时 |
+|------|---------|---------|
+| 股票基础信息 | — | ~1 分钟 |
+| 交易日历 | — | ~10 秒 |
+| 日线行情 | — | 10-20 分钟 |
+| 每日估值快照 | — | 1-3 分钟 |
+| 历史估值(日频) | `--period` 近一年/近三年/近五年 | 20-25 分钟 |
+| 指数日线 | — | ~1 分钟 |
+| 财务摘要 | `--limit` 如 50(先跑少量试水) | 3 分钟/50 只 |
+| 行业(申万) | `--levels` 1,2 | ~4 分钟 |
+
+> 参数是白名单,填错会直接拒绝;同步在**子进程**里跑,页面不会被阻塞。
+> 触发瞬间会快照各表行数,面板显示的 `+N 行` 就是本次真正写进库的净增行数。
 
 ### 6. 开启每天自动同步
 
@@ -115,7 +152,7 @@ QuantStrategy/
 ├── config.py                  # 全局配置(路径/限流/回测默认)
 │
 ├── db/                        # SQLite 封装
-│   ├── schema.sql             # 9 张业务表 + 索引
+│   ├── schema.sql             # 13 张业务表 + 索引
 │   ├── sqlite_db.py           # 连接管理 / upsert / 同步日志 / health
 │   └── quant.db               # 实际数据库(WAL 模式)
 │
@@ -123,7 +160,11 @@ QuantStrategy/
 │   ├── source_akshare.py      # 唯一与 akshare 耦合的适配层
 │   ├── sync_basic.py          # 股票基础信息
 │   ├── sync_daily.py          # 日线行情(增量)
-│   ├── sync_daily_basic.py    # 每日估值
+│   ├── sync_daily_basic.py    # 每日估值(实时快照)
+│   ├── sync_valuation.py     # 历史估值(百度接口,日频 PE/PB/市值)
+│   ├── sync_margin.py        # 全市场两融(融资融券)概况
+│   ├── sync_breadth.py       # 市场宽度 / 情绪温度(本地行情算,不联网)
+│   ├── sync_industry.py      # 申万行业(清单/成分股/指数日线) + 行业估值聚合
 │   ├── sync_calendar.py       # 交易日历
 │   ├── sync_index.py          # 指数日线
 │   ├── sync_financial.py      # 财务摘要
@@ -166,9 +207,11 @@ QuantStrategy/
 |----|------|
 | `stock_basic` | 股票基础(code, exchange=SH/SZ/BJ, name, industry, list_date, status) |
 | `stock_daily` | 日线行情(code, date, OHLC, volume, amount, turnover_rate) |
-| `stock_daily_basic` | 每日估值(PE_TTM, PB, 总市值, 流通市值) |
+| `stock_daily_basic` | 每日估值(PE_TTM, PB, 总市值, 流通市值, 换手率);含历史日频序列 |
 | `stock_financial` | 财务摘要(收入, 净利, 毛利率, ROE, EPS) |
 | `index_daily` | 指数日线(沪深300, 中证500, 创业板指...) |
+| `margin_market` | 全市场两融概况(融资余额/融券余额/买入额,单位亿元) |
+| `market_breadth` | 市场宽度与情绪温度(涨跌家数/涨跌停/量能分位/情绪温度) |
 | `trade_calendar` | 交易日历 |
 | `data_sync_log` | 同步日志(断点续传 / 排查用) |
 | `strategy` | 策略元数据 |
@@ -216,6 +259,8 @@ chcp 65001
 - `daily` 30-60 分钟(5000+ 只 × 5 年)
 - `daily_basic` 1-2 分钟(1 次拿全市场)
 - `index` < 10 秒(8 个指数)
+- `margin` 约 3 秒(一次拿全历史,全量 upsert)
+- `breadth` 约 60 秒(本地 13.6M 行行情跑窗口函数)
 - 财务(`financial`):**默认不跑**,接口慢且变化少。需要时单独跑 `python -m data_pipeline.sync_runner financial --limit 100`
 
 ### Q5:回测结果怎么查看?

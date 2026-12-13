@@ -43,6 +43,9 @@ DAILY_TASKS: list[tuple[str, Callable[[], Any]]] = [
     ("daily", "data_pipeline.sync_daily:sync_stock_daily"),
     ("daily_basic", "data_pipeline.sync_daily_basic:sync_stock_daily_basic"),
     ("index", "data_pipeline.sync_index:sync_index_daily"),
+    # 两融概况先于市场宽度:后者要读 margin_market 算杠杆水平
+    ("margin", "data_pipeline.sync_margin:sync_margin_market"),
+    ("breadth", "data_pipeline.sync_breadth:sync_market_breadth"),
 ]
 
 # 默认不跑;用 --with-financial 才会拉

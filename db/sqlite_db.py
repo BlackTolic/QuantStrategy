@@ -49,6 +49,11 @@ def _get_connection() -> sqlite3.Connection:
     return conn
 
 
+def get_connection() -> sqlite3.Connection:
+    """对外暴露线程内连接(供需要 pandas.read_sql_query / 事务控制的调用方使用)。"""
+    return _get_connection()
+
+
 def close_thread_connection() -> None:
     """释放当前线程的连接(用于 scheduler 长期线程退出前清理)。"""
     conn = getattr(_LOCAL, "connection", None)
@@ -69,6 +74,44 @@ def init_schema() -> None:
     """
     with _get_connection() as conn:
         conn.executescript(_SCHEMA_FILE.read_text(encoding="utf-8"))
+        _apply_column_migrations(conn)
+
+
+# 增量列迁移:schema.sql 里的 CREATE TABLE IF NOT EXISTS 不会给**已存在**的表补列,
+# 新增字段时在这里补一条 ALTER(幂等:列已存在则跳过)。
+_COLUMN_MIGRATIONS: tuple[tuple[str, str, str], ...] = (
+    ("industry_valuation_daily", "pe_avg", "REAL"),
+    ("industry_valuation_daily", "pb_avg", "REAL"),
+    ("industry_valuation_daily", "ps_avg", "REAL"),
+    ("industry_valuation_daily", "earnings_sum", "REAL"),
+    ("industry_valuation_daily", "book_sum", "REAL"),
+    ("industry_valuation_daily", "sales_sum", "REAL"),
+)
+
+# 早期版本用 pe_median / pb_median,现改为等权平均(pe_avg / pb_avg),旧列清掉
+_LEGACY_COLUMNS: tuple[tuple[str, str], ...] = (
+    ("industry_valuation_daily", "pe_median"),
+    ("industry_valuation_daily", "pb_median"),
+)
+
+
+def _apply_column_migrations(conn: sqlite3.Connection) -> None:
+    for table, column, ddl in _COLUMN_MIGRATIONS:
+        rows = conn.execute(f'PRAGMA table_info("{table}")').fetchall()
+        if not rows:
+            continue  # 表还不存在,交给 schema.sql 建
+        if column in {r[1] for r in rows}:
+            continue
+        conn.execute(f'ALTER TABLE "{table}" ADD COLUMN "{column}" {ddl}')
+
+    for table, column in _LEGACY_COLUMNS:
+        rows = conn.execute(f'PRAGMA table_info("{table}")').fetchall()
+        if not rows or column not in {r[1] for r in rows}:
+            continue
+        try:
+            conn.execute(f'ALTER TABLE "{table}" DROP COLUMN "{column}"')
+        except Exception:  # noqa: BLE001 — 旧 SQLite 不支持 DROP COLUMN,留着也不影响
+            pass
 
 
 # ---------------------------------------------------------------------------
@@ -96,10 +139,24 @@ def execute(sql: str, params: Sequence[Any] | None = None) -> int:
 
 
 def executemany(sql: str, seq_of_params: Iterable[Sequence[Any]]) -> int:
-    """批量执行 SQL,返回总受影响行数。"""
-    with _get_connection() as conn:
+    """批量执行 SQL,返回总受影响行数。
+
+    连接是 ``isolation_level=None``(autocommit),直接 executemany 会让**每一行
+    都是一个独立事务**(每行一次 fsync),批量写几百上千行时慢到不可用。
+    这里显式包一层 BEGIN/COMMIT,让整批只提交一次。
+    """
+    conn = _get_connection()
+    conn.execute("BEGIN")
+    try:
         cursor = conn.executemany(sql, seq_of_params)
-        return cursor.rowcount
+        conn.execute("COMMIT")
+    except Exception:
+        try:
+            conn.execute("ROLLBACK")
+        except Exception:  # noqa: BLE001 — 回滚失败时保留原始异常
+            pass
+        raise
+    return cursor.rowcount
 
 
 def fetch_one(sql: str, params: Sequence[Any] | None = None) -> sqlite3.Row | None:

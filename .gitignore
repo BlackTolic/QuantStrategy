@@ -51,6 +51,8 @@ data/a_share_spot.csv
 data/sina_watchlist*.csv
 data/*.cache
 *.db
+*.db-wal
+*.db-shm
 *.sqlite
 *.sqlite3
 
@@ -68,6 +70,7 @@ logs/
 results/*.csv
 results/*.xlsx
 results/*.png
+results/screen_factors/
 *.csv.bak
 
 # ============ 密钥 / 环境变量 ============
