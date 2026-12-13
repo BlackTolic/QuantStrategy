@@ -30,6 +30,7 @@ import time
 from datetime import datetime
 from typing import Any, Callable, TypeVar
 
+import numpy as np
 import pandas as pd
 
 import config
@@ -645,3 +646,396 @@ def _empty_financial_df() -> pd.DataFrame:
         "roe", "roa", "debt_ratio", "eps", "bvps",
         "yoy_revenue", "yoy_net_profit",
     ])
+
+
+# ---------------------------------------------------------------------------
+# 6.5 全市场业绩报表(按报告期一次拉全 5000+ 只)
+# ---------------------------------------------------------------------------
+# akshare ``stock_yjbb_em(date="20260930")``:一个报告期一次请求即覆盖全市场,
+# 比逐只 ``stock_financial_abstract`` (2-3s/只, 全量约 4 小时) 快三个数量级,
+# 是选股页财报类基本面指标(ROE / 增长 / 毛利率)的唯一现实来源。
+#
+# ⚠️ 列名随 akshare 版本漂移,这里用别名列表逐个兜底匹配,取不到就填 NaN。
+PERFORMANCE_COLUMN_ALIASES: dict[str, tuple[str, ...]] = {
+    "eps": ("每股收益",),
+    "revenue": ("营业总收入-营业总收入", "营业总收入"),
+    "yoy_revenue": ("营业总收入-同比增长", "营业总收入同比增长"),
+    "net_profit": ("净利润-净利润", "净利润"),
+    "yoy_net_profit": ("净利润-同比增长", "净利润同比增长"),
+    "bvps": ("每股净资产",),
+    "roe": ("净资产收益率",),
+    "ocf_ps": ("每股经营现金流量",),
+    "gross_margin": ("销售毛利率",),
+    "industry": ("所处行业",),
+    "announce_date": ("最新公告日期",),
+}
+
+# 资产负债表接口(资产负债率)偶尔返回 "Response ended prematurely",失败即跳过,
+# 不阻塞主流程 —— debt_ratio 是可选增强,没有它其余财报指标照常可用。
+BALANCE_SHEET_ALIASES: dict[str, tuple[str, ...]] = {
+    "debt_ratio": ("资产负债率",),
+}
+
+
+def fetch_stock_performance(report_period: str) -> pd.DataFrame:
+    """全市场业绩报表快照(一个报告期一次请求)。
+
+    :param report_period: ``'YYYY-MM-DD'`` 或 ``'YYYYMMDD'`` 的报告期(通常是季末)。
+    :return: 字段 ``code, report_date, eps, revenue, yoy_revenue, net_profit,
+              yoy_net_profit, bvps, roe, ocf_ps, gross_margin, net_margin,
+              industry, announce_date``
+    """
+    period = _to_yyyymmdd(_to_iso_date(report_period) or str(report_period or ""))
+    if len(period) != 8:
+        logger.warning("fetch_stock_performance: 报告期非法 %r", report_period)
+        return _empty_performance_df()
+
+    def _do() -> pd.DataFrame:
+        return ak.stock_yjbb_em(date=period)
+
+    raw = _retry(_do, context=f"fetch_stock_performance({period})")
+    if raw.empty:
+        return _empty_performance_df()
+
+    # 股票代码在部分版本里是 int(875078 -> '875078'),统一补零成 6 位文本。
+    raw = raw.copy()
+    raw["code"] = (
+        raw["股票代码"].astype(str).str.extract(r"(\d{1,6})", expand=False)
+        .fillna("").str.zfill(6)
+    )
+    raw = raw[raw["code"] != ""]
+
+    out: dict[str, Any] = {"code": raw["code"]}
+    for field, aliases in PERFORMANCE_COLUMN_ALIASES.items():
+        column = next((a for a in aliases if a in raw.columns), None)
+        if column is None:
+            out[field] = pd.NA
+            continue
+        values = raw[column]
+        if field == "announce_date":
+            out[field] = values.map(_to_iso_date)
+        elif field == "industry":
+            out[field] = values.astype("string").fillna(pd.NA)
+        else:
+            out[field] = pd.to_numeric(values, errors="coerce")
+
+    frame = pd.DataFrame(out)
+    frame["report_date"] = f"{period[:4]}-{period[4:6]}-{period[6:8]}"
+    # 净利率:业绩报表不直接给,用净利润 / 营业总收入 补(单位统一成 %)。
+    revenue = pd.to_numeric(frame.get("revenue"), errors="coerce")
+    net_profit = pd.to_numeric(frame.get("net_profit"), errors="coerce")
+    frame["net_margin"] = (net_profit / revenue.where(revenue > 0) * 100).round(4)
+    frame = frame.drop_duplicates(subset=["code"], keep="last")
+    return frame[PERFORMANCE_OUTPUT_COLUMNS]
+
+
+def fetch_stock_debt_ratio(report_period: str) -> pd.DataFrame:
+    """全市场资产负债表(只取资产负债率)。接口不稳,失败返回空表。
+
+    :return: 字段 ``code, report_date, debt_ratio``
+    """
+    period = _to_yyyymmdd(_to_iso_date(report_period) or str(report_period or ""))
+    if len(period) != 8:
+        return pd.DataFrame(columns=["code", "report_date", "debt_ratio"])
+
+    def _do() -> pd.DataFrame:
+        return ak.stock_zcfz_em(date=period)
+
+    try:
+        raw = _do()
+    except Exception as exc:  # noqa: BLE001  —— 该接口经常半路断流,失败即跳过
+        logger.warning("fetch_stock_debt_ratio(%s) 失败: %s", period, exc)
+        return pd.DataFrame(columns=["code", "report_date", "debt_ratio"])
+    if raw.empty:
+        return pd.DataFrame(columns=["code", "report_date", "debt_ratio"])
+
+    raw = raw.copy()
+    raw["code"] = (
+        raw["股票代码"].astype(str).str.extract(r"(\d{1,6})", expand=False)
+        .fillna("").str.zfill(6)
+    )
+    column = next((a for a in BALANCE_SHEET_ALIASES["debt_ratio"] if a in raw.columns), None)
+    if column is None:
+        return pd.DataFrame(columns=["code", "report_date", "debt_ratio"])
+    frame = pd.DataFrame({
+        "code": raw["code"],
+        "report_date": f"{period[:4]}-{period[4:6]}-{period[6:8]}",
+        "debt_ratio": pd.to_numeric(raw[column], errors="coerce"),
+    })
+    frame = frame[frame["code"] != ""].drop_duplicates(subset=["code"], keep="last")
+    return frame
+
+
+PERFORMANCE_OUTPUT_COLUMNS = [
+    "code", "report_date",
+    "eps", "revenue", "yoy_revenue", "net_profit", "yoy_net_profit",
+    "bvps", "roe", "ocf_ps", "gross_margin", "net_margin",
+    "industry", "announce_date",
+]
+
+
+def _empty_performance_df() -> pd.DataFrame:
+    return pd.DataFrame(columns=PERFORMANCE_OUTPUT_COLUMNS)
+
+
+# ---------------------------------------------------------------------------
+# 7. 单只股票历史估值序列(PE_TTM / PB / 总市值)
+# ---------------------------------------------------------------------------
+# 百度估值接口(akshare ``stock_zh_valuation_baidu``)是目前唯一能补**历史**
+# PE/PB 的通道:第 3 节的 ``fetch_stock_daily_basic`` 只是"当下快照",
+# ``date`` 参数只是写库时的标签,拿不到历史值 —— 这正是 Value 策略
+# 无法回测历史区间的原因。
+#
+# ⚠️ period 会影响日频密度(600519 实测):
+#    近一年 366 行 / 近三年 1097 行(日频最全) / 近五年 914 行 / 近十年 731 行 / 全部 616 行
+#    近三年 ≈ 每日一条;近五年及以后是抽样(半年/半年),早期年份会被拉稀。
+VALUATION_INDICATOR_MAP: dict[str, str] = {
+    "pe_ttm": "市盈率(TTM)",
+    "pb": "市净率",
+    "total_mv": "总市值",   # 单位:亿元
+}
+VALUATION_MV_SCALE = 1e8    # 亿元 -> 元(DB schema 要求存元)
+
+
+def fetch_stock_valuation(code: str, period: str = "近三年") -> pd.DataFrame:
+    """单只股票的历史日频估值序列。
+
+    :param code: 6 位代码(纯数字,``sh600519`` 这种带前缀的写法该接口不认)
+    :param period: ``近一年`` / ``近三年`` / ``近五年`` / ``近十年`` / ``全部``
+
+    返回字段: ``date, pe_ttm, pb, total_mv``(total_mv 单位:元)
+    """
+    if not code or len(code) != 6:
+        return pd.DataFrame(columns=["date", "pe_ttm", "pb", "total_mv"])
+
+    frames: list[pd.DataFrame] = []
+    for field, indicator in VALUATION_INDICATOR_MAP.items():
+        def _do(_indicator: str = indicator) -> pd.DataFrame:
+            return ak.stock_zh_valuation_baidu(
+                symbol=code, indicator=_indicator, period=period
+            )
+
+        raw = _retry(
+            _do,
+            context=f"fetch_stock_valuation({code},{indicator})",
+            max_retries=3,
+        )
+        if raw is None or raw.empty or "value" not in raw.columns:
+            continue
+        s = raw.rename(columns={"value": field})[["date", field]].copy()
+        s["date"] = s["date"].astype(str).str.slice(0, 10)
+        frames.append(s.set_index("date"))
+
+    if not frames:
+        return pd.DataFrame(columns=["date", "pe_ttm", "pb", "total_mv"])
+
+    out = pd.concat(frames, axis=1).reset_index()
+    for c in ("pe_ttm", "pb", "total_mv"):
+        if c not in out.columns:
+            out[c] = None
+    for c in ("pe_ttm", "pb"):
+        out[c] = pd.to_numeric(out[c], errors="coerce")
+    # 百度返回的市值单位是亿元,DB schema 要求元
+    out["total_mv"] = pd.to_numeric(out["total_mv"], errors="coerce") * VALUATION_MV_SCALE
+    out = out.dropna(subset=["date"]).drop_duplicates(subset=["date"]).sort_values("date")
+    return out[["date", "pe_ttm", "pb", "total_mv"]].reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
+# 8. 全市场两融(融资融券)概况
+# ---------------------------------------------------------------------------
+# 口径选择: 用 ``stock_margin_account_info()``(全市场口径,2012-09 起,3447 行),
+# 而不是交易所明细接口 ——
+#   * ``stock_margin_sse``  单位是"元",且只覆盖沪市;
+#   * ``stock_margin_szse``  单位是"亿元",但一次只能取单日;
+#   * 本接口单位统一为"亿元",直接给出沪深两市合计 + 投资者结构。
+#
+# ⚠️ 该接口走 eastmoney,本机代理下偶尔 ChunkedEncodingError,靠 _retry 兜住。
+MARGIN_COLUMN_MAP: dict[str, str] = {
+    "融资余额": "margin_balance",
+    "融券余额": "short_balance",
+    "融资买入额": "margin_buy_amount",
+    "融券卖出额": "short_sell_amount",
+    "证券公司数量": "broker_count",
+    "营业部数量": "branch_count",
+    "参与交易的投资者数量": "investor_count",
+    "担保物总价值": "collateral_value",
+    "平均维持担保比例": "maintenance_ratio",
+}
+
+
+def fetch_margin_market() -> pd.DataFrame:
+    """全市场两融概况日度序列。
+
+    返回字段: ``date, margin_balance, short_balance, margin_buy_amount,
+    short_sell_amount, broker_count, branch_count, investor_count,
+    collateral_value, maintenance_ratio``
+
+    金额单位统一为**亿元**;``investor_count`` 为万户;``maintenance_ratio`` 为 %。
+    """
+    raw = _retry(
+        lambda: ak.stock_margin_account_info(),
+        context="fetch_margin_market",
+        max_retries=4,
+    )
+    if raw is None or raw.empty or "日期" not in raw.columns:
+        return pd.DataFrame(columns=["date", *MARGIN_COLUMN_MAP.values()])
+
+    out = pd.DataFrame()
+    out["date"] = raw["日期"].astype(str).str.slice(0, 10)
+    for cn, en in MARGIN_COLUMN_MAP.items():
+        out[en] = (
+            pd.to_numeric(raw[cn], errors="coerce")
+            if cn in raw.columns else np.nan
+        )
+    out = out.dropna(subset=["date"]).drop_duplicates(subset=["date"]).sort_values("date")
+    return out.reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
+# 9. 申万行业(一级 / 二级)
+# ---------------------------------------------------------------------------
+# 行业分类口径统一用**申万**(SWS)：
+#   * 一级 31 个行业 / 二级 124 个行业,满足"各个细分行业"的需求;
+#   * 成分股来自申万官方指数成分(index_component_sw),行业指数行情同源;
+#   * 相比东财行业板块(本机代理下 push2.eastmoney.com 不通)稳定得多。
+#
+# 实测接口(akshare 1.18.83):
+#   * ``index_realtime_sw(symbol="一级行业"|"二级行业")`` -> 指数代码/名称/实时行情
+#   * ``index_component_sw(symbol=行业代码)``            -> 成分股 + 最新权重 + 计入日期
+#   * ``index_hist_sw(symbol=行业代码, period="day")``   -> 行业指数日线(1999 年至今)
+#   * ``sw_index_first_info()``                          -> 一级行业静态估值快照(PE/PB/股息率)
+SW_INDUSTRY_LEVEL_NAMES = {1: "一级行业", 2: "二级行业"}
+
+
+def fetch_sw_industry_list(level: int = 1) -> pd.DataFrame:
+    """申万行业清单(一级 31 个 / 二级 124 个)。
+
+    :param level: 1 = 申万一级行业,2 = 申万二级行业
+
+    返回字段: ``code, name, level``(code 为申万指数代码,如 ``801010``)
+    """
+    if level not in SW_INDUSTRY_LEVEL_NAMES:
+        return pd.DataFrame(columns=["code", "name", "level"])
+
+    def _do() -> pd.DataFrame:
+        return ak.index_realtime_sw(symbol=SW_INDUSTRY_LEVEL_NAMES[level])
+
+    raw = _retry(_do, context=f"fetch_sw_industry_list(L{level})", max_retries=4)
+    if raw is None or raw.empty:
+        return pd.DataFrame(columns=["code", "name", "level"])
+
+    out = pd.DataFrame({
+        "code": raw["指数代码"].astype(str).str.strip(),
+        "name": raw["指数名称"].astype(str).str.strip(),
+        "level": level,
+    })
+    out = out[out["code"].str.len() == 6].drop_duplicates("code")
+    return out.sort_values("code").reset_index(drop=True)
+
+
+def fetch_sw_industry_valuation() -> pd.DataFrame:
+    """申万一级行业静态估值快照(PE 静态/TTM、PB、股息率、成份个数)。
+
+    数据来自乐咕乐股(``sw_index_first_info``),只覆盖一级行业;
+    二级行业该接口当前返回空表,故这里返回空表而不是报错。
+
+    返回字段: ``code, name, stock_count, static_pe, ttm_pe, pb, dividend_yield``
+    """
+    def _do() -> pd.DataFrame:
+        return ak.sw_index_first_info()
+
+    raw = _retry(_do, context="fetch_sw_industry_valuation", max_retries=3)
+    empty = pd.DataFrame(columns=[
+        "code", "name", "stock_count", "static_pe", "ttm_pe", "pb", "dividend_yield",
+    ])
+    if raw is None or raw.empty:
+        return empty
+
+    out = pd.DataFrame({
+        "code": raw["行业代码"].astype(str).str.split(".").str[0].str.strip(),
+        "name": raw["行业名称"].astype(str).str.strip(),
+        "stock_count": pd.to_numeric(raw["成份个数"], errors="coerce"),
+        "static_pe": pd.to_numeric(raw["静态市盈率"], errors="coerce"),
+        "ttm_pe": pd.to_numeric(raw["TTM(滚动)市盈率"], errors="coerce"),
+        "pb": pd.to_numeric(raw["市净率"], errors="coerce"),
+        "dividend_yield": pd.to_numeric(raw["静态股息率"], errors="coerce"),
+    })
+    out = out[out["code"].str.len() == 6].drop_duplicates("code")
+    return out.sort_values("code").reset_index(drop=True)
+
+
+def fetch_sw_industry_constituents(industry_code: str) -> pd.DataFrame:
+    """申万行业成分股。
+
+    :param industry_code: 申万行业代码,如 ``"801010"``
+
+    返回字段: ``code, name, weight, in_date``
+        (``weight`` 为申万最新权重,单位 %;``in_date`` 为计入日期)
+    """
+    empty = pd.DataFrame(columns=["code", "name", "weight", "in_date"])
+    if not industry_code:
+        return empty
+
+    def _do() -> pd.DataFrame:
+        return ak.index_component_sw(symbol=industry_code)
+
+    raw = _retry(_do, context=f"fetch_sw_industry_constituents({industry_code})", max_retries=3)
+    if raw is None or raw.empty:
+        return empty
+
+    out = pd.DataFrame({
+        "code": raw["证券代码"].astype(str).str.strip().str.zfill(6),
+        "name": raw["证券名称"].astype(str).str.strip(),
+        "weight": pd.to_numeric(raw["最新权重"], errors="coerce"),
+        "in_date": raw["计入日期"].astype(str).str.slice(0, 10),
+    })
+    out = out[out["code"].str.len() == 6].drop_duplicates("code")
+    return out.reset_index(drop=True)
+
+
+def fetch_sw_industry_index_daily(
+    industry_code: str,
+    start_date: str = "",
+    end_date: str = "",
+) -> pd.DataFrame:
+    """申万行业指数日线。
+
+    :param industry_code: 申万行业代码
+    :param start_date / end_date: 客户端过滤窗口(``YYYY-MM-DD``)
+
+    返回字段: ``code, date, open, high, low, close, volume, amount``
+    """
+    empty = pd.DataFrame(columns=[
+        "code", "date", "open", "high", "low", "close", "volume", "amount",
+    ])
+    if not industry_code:
+        return empty
+
+    def _do() -> pd.DataFrame:
+        return ak.index_hist_sw(symbol=industry_code, period="day")
+
+    raw = _retry(_do, context=f"fetch_sw_industry_index_daily({industry_code})", max_retries=3)
+    if raw is None or raw.empty:
+        return empty
+
+    out = pd.DataFrame({
+        "code": industry_code,
+        "date": raw["日期"].astype(str).str.slice(0, 10),
+        "open": pd.to_numeric(raw["开盘"], errors="coerce"),
+        "high": pd.to_numeric(raw["最高"], errors="coerce"),
+        "low": pd.to_numeric(raw["最低"], errors="coerce"),
+        "close": pd.to_numeric(raw["收盘"], errors="coerce"),
+        "volume": pd.to_numeric(raw["成交量"], errors="coerce"),
+        "amount": pd.to_numeric(raw["成交额"], errors="coerce"),
+    })
+    out = out[out["date"].str.len() == 10].drop_duplicates(["code", "date"])
+    out = out.sort_values("date").reset_index(drop=True)
+
+    start_iso = _to_iso_date(start_date) if start_date else ""
+    end_iso = _to_iso_date(end_date) if end_date else ""
+    if start_iso:
+        out = out[out["date"] >= start_iso]
+    if end_iso:
+        out = out[out["date"] <= end_iso]
+    return out.reset_index(drop=True)

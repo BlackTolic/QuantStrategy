@@ -8,6 +8,7 @@
 * ``daily_basic [YYYY-MM-DD]``  同步某天估值
 * ``index``        同步关键指数
 * ``financial [--limit N]`` 同步财务摘要
+* ``performance [--periods ...]`` 同步全市场业绩报表(按报告期整批,快)
 * ``all``          按顺序跑完所有子任务
 
 设计要点:
@@ -83,25 +84,59 @@ def run(args: argparse.Namespace) -> int:
     elif sub == "daily_basic":
         from .sync_daily_basic import sync_stock_daily_basic
         _run_sub("daily_basic", lambda: sync_stock_daily_basic(args.date))
+    elif sub == "valuation":
+        from .sync_valuation import sync_stock_valuation
+        _run_sub("valuation", lambda: sync_stock_valuation(
+            period=args.period,
+            workers=args.workers,
+            limit=args.limit,
+            start_code=args.start_code,
+        ))
+    elif sub == "margin":
+        from .sync_margin import sync_margin_market
+        _run_sub("margin", sync_margin_market)
+    elif sub == "breadth":
+        from .sync_breadth import sync_market_breadth
+        _run_sub("breadth", lambda: sync_market_breadth(start_date=args.start_date))
     elif sub == "index":
         from .sync_index import sync_index_daily
         _run_sub("index", sync_index_daily)
+    elif sub == "industry":
+        from .sync_industry import sync_industry_all
+        levels = tuple(int(x) for x in str(args.levels).split(",") if x.strip())
+        _run_sub("industry", lambda: sync_industry_all(
+            levels=levels or (1, 2),
+            with_index_daily=not args.skip_index_daily,
+            with_valuation=not args.skip_valuation,
+        ))
     elif sub == "financial":
         from .sync_financial import sync_stock_financial
         _run_sub("financial", lambda: sync_stock_financial(max_stocks=args.limit))
+    elif sub == "performance":
+        from .sync_performance import sync_stock_performance
+        _run_sub("performance", lambda: sync_stock_performance(
+            periods=[p.strip() for p in args.periods.split(",") if p.strip()] or None,
+            with_balance=args.with_balance,
+        ))
     elif sub == "all":
         from .sync_basic import sync_stock_basic
         from .sync_calendar import sync_trade_calendar
         from .sync_daily import sync_stock_daily
         from .sync_daily_basic import sync_stock_daily_basic
         from .sync_financial import sync_stock_financial
+        from .sync_performance import sync_stock_performance
         from .sync_index import sync_index_daily
+        from .sync_margin import sync_margin_market
+        from .sync_breadth import sync_market_breadth
         _run_sub("basic", sync_stock_basic)
         _run_sub("calendar", sync_trade_calendar)
         _run_sub("daily", sync_stock_daily)
         _run_sub("daily_basic", sync_stock_daily_basic)
         _run_sub("index", sync_index_daily)
+        _run_sub("margin", sync_margin_market)
+        _run_sub("breadth", sync_market_breadth)
         _run_sub("financial", lambda: sync_stock_financial(max_stocks=args.limit))
+        _run_sub("performance", lambda: sync_stock_performance())
     else:
         _safe_print(f"未知子任务: {sub}")
         return 2
@@ -132,9 +167,24 @@ def _build_parser() -> argparse.ArgumentParser:
     p_daily.add_argument("--progress-every", type=int, default=50)
     p_db = sub.add_parser("daily_basic", help="同步每日估值")
     p_db.add_argument("date", nargs="?", default=None, help="YYYY-MM-DD;默认今天")
+    p_val = sub.add_parser("valuation", help="同步历史估值(PE/PB/市值),供 Value 策略回测")
+    p_val.add_argument("--period", default="近三年", choices=["近一年", "近三年", "近五年", "近十年", "全部"])
+    p_val.add_argument("--workers", type=int, default=8, help="并发线程数")
+    p_val.add_argument("--limit", type=int, default=None, help="只处理前 N 只(测试用)")
+    p_val.add_argument("--start-code", default=None, help="只处理 code >= 该值(断点续跑)")
+    sub.add_parser("margin", help="同步全市场两融(融资融券)概况")
+    p_breadth = sub.add_parser("breadth", help="计算市场宽度与情绪指标")
+    p_breadth.add_argument("--start-date", default=None, help="YYYY-MM-DD;默认按分位窗口自动回溯")
     sub.add_parser("index", help="同步关键指数日线")
+    p_ind = sub.add_parser("industry", help="同步申万行业(清单/成分股/指数日线)并聚合行业估值")
+    p_ind.add_argument("--levels", default="1,2", help="行业层级,逗号分隔(默认 1,2)")
+    p_ind.add_argument("--skip-index-daily", action="store_true", help="跳过行业指数日线")
+    p_ind.add_argument("--skip-valuation", action="store_true", help="跳过行业估值聚合")
     p_fin = sub.add_parser("financial", help="同步财务摘要(很慢)")
     p_fin.add_argument("--limit", type=int, default=None, help="最多同步多少只股票(测试用)")
+    p_perf = sub.add_parser("performance", help="同步全市场业绩报表(按报告期整批,快)")
+    p_perf.add_argument("--periods", default="", help="报告期,逗号分隔(YYYY-MM-DD);默认最近 4 个季末")
+    p_perf.add_argument("--with-balance", action="store_true", help="额外尝试拉资产负债表补资产负债率(接口不稳)")
     p_all = sub.add_parser("all", help="顺序跑完全部子任务")
     p_all.add_argument("--limit", type=int, default=None, help="financial 子任务只跑前 N 只")
     return parser
